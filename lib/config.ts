@@ -56,6 +56,8 @@ export const config = Object.freeze({
   coreApiUrl: process.env.NEXT_PUBLIC_CORE_API_URL,
   /** Store ID identifying this storefront's store context. Non-secret. */
   storeId: process.env.NEXT_PUBLIC_STORE_ID,
+  /** Publishable (pk_) key. Non-secret; the NEXT_PUBLIC_ form is also used client-side. */
+  publishableKey: process.env.NEXT_PUBLIC_AIMEE_PUBLISHABLE_KEY,
   /** API key with the "Storefront (Default)" role. Server-only secret. */
   apiKey: process.env.AIMEE_API_KEY,
   /** Absolute site origin for sitemap/robots/canonical URLs. Non-secret. */

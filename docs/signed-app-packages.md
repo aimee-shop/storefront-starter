@@ -47,6 +47,9 @@ APPS_DISABLE_PACKAGE_MOUNTS=1     # kill all package mounts
 APPS_DISABLED_MOUNT_IDS=id1,id2   # kill specific mounts
 ```
 
+`APPS_DISABLE_PACKAGE_MOUNTS` is a break-glass switch. When to flip it and how
+to restore: planning `runbooks/storefront-app-package-mounts.md`.
+
 Full per-install suspend via live active-mount projection needs `apps:read` and
 is a follow-up; next deploy always drops suspended mounts from the registry.
 

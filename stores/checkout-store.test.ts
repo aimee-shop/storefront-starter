@@ -4,15 +4,21 @@ import type { CheckoutSession, TotalsBreakdown } from '@aimee.shop/sdk';
 const createIntentMock = vi.fn();
 const completeMock = vi.fn();
 const createSessionMock = vi.fn();
+const createCustomerMock = vi.fn();
 const calculateTotalsMock = vi.fn();
 
 vi.mock('@/app/checkout/actions', () => ({
   prepareCheckoutPayment: (...args: unknown[]) =>
     createIntentMock(...args),
   completeCheckoutSession: (...args: unknown[]) => completeMock(...args),
+  createCustomerCheckoutSession: (...args: unknown[]) =>
+    createCustomerMock(...args),
 }));
 
-vi.mock('@/lib/storefront-client', () => ({
+vi.mock('@/lib/storefront-client', async () => {
+  const { MemoryCheckoutTokenStore } = await import('@aimee.shop/sdk/storefront');
+  return {
+  checkoutTokenStore: new MemoryCheckoutTokenStore(),
   getStorefront: () => ({
     checkout: {
       create: (...args: unknown[]) => createSessionMock(...args),
@@ -22,8 +28,10 @@ vi.mock('@/lib/storefront-client', () => ({
       calculateTotals: (...args: unknown[]) => calculateTotalsMock(...args),
     },
   }),
-}));
+  };
+});
 
+import { checkoutTokenStore } from '@/lib/storefront-client';
 import { useCheckoutStore } from '@/stores/checkout-store';
 
 function makeSession(overrides: Partial<CheckoutSession> = {}): CheckoutSession {
@@ -74,6 +82,7 @@ function makeTotals(overrides: Partial<TotalsBreakdown> = {}): TotalsBreakdown {
     currency: 'USD',
     lineItems: [],
     taxBreakdown: [],
+    taxLines: [],
     discountBreakdown: [],
     shippingBreakdown: [],
     calculationMetadata: {
@@ -100,6 +109,7 @@ beforeEach(() => {
   createIntentMock.mockReset();
   completeMock.mockReset();
   createSessionMock.mockReset();
+  createCustomerMock.mockReset();
   calculateTotalsMock.mockReset();
   useCheckoutStore.setState({
     checkoutId: null,
@@ -316,6 +326,47 @@ describe('createFromCart', () => {
     createSessionMock.mockResolvedValue(makeSession());
 
     await useCheckoutStore.getState().createFromCart('cart-1');
+
+    expect(createSessionMock).toHaveBeenCalledWith({ cartId: 'cart-1' });
+  });
+
+  it('creates a signed-in shopper session server side with their bearer', async () => {
+    createCustomerMock.mockResolvedValue({
+      ok: true,
+      session: makeSession({ id: 'chk-cust' }),
+    });
+
+    await useCheckoutStore
+      .getState()
+      .createFromCart('cart-1', { signedIn: true });
+
+    expect(createCustomerMock).toHaveBeenCalledWith({ cartId: 'cart-1' });
+    expect(createSessionMock).not.toHaveBeenCalled();
+    expect(useCheckoutStore.getState().checkoutId).toBe('chk-cust');
+  });
+
+  it('hands the signed-in session token to the browser client store', async () => {
+    createCustomerMock.mockResolvedValue({
+      ok: true,
+      session: makeSession({ id: 'chk-tok' }),
+      checkoutToken: 'tok-1',
+    });
+
+    await useCheckoutStore
+      .getState()
+      .createFromCart('cart-1', { signedIn: true });
+
+    // The browser client reads this store for X-Checkout-Token on every later call.
+    expect(await checkoutTokenStore.get('chk-tok')).toBe('tok-1');
+  });
+
+  it('creates as a guest from the browser when the customer session has expired', async () => {
+    createCustomerMock.mockResolvedValue({ ok: false, reason: 'signed_out' });
+    createSessionMock.mockResolvedValue(makeSession());
+
+    await useCheckoutStore
+      .getState()
+      .createFromCart('cart-1', { signedIn: true });
 
     expect(createSessionMock).toHaveBeenCalledWith({ cartId: 'cart-1' });
   });

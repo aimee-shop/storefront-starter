@@ -1,4 +1,8 @@
-import { createStorefrontClient, type AimeeStorefrontClient } from '@aimee.shop/sdk/storefront';
+import {
+  createStorefrontClient,
+  MemoryCheckoutTokenStore,
+  type AimeeStorefrontClient,
+} from '@aimee.shop/sdk/storefront';
 
 // Client-side counterpart to lib/sdk.ts. No lib/config.ts here -- that module is
 // server-only; NEXT_PUBLIC_ vars are inlined into the browser bundle at build time.
@@ -7,6 +11,12 @@ import { createStorefrontClient, type AimeeStorefrontClient } from '@aimee.shop/
 // store) are also server-rendered during prerender, where the factory would throw
 // on a missing/invalid publishable key. Cart actions only run in the browser.
 let client: AimeeStorefrontClient | undefined;
+
+/**
+ * Checkout session tokens (X-Checkout-Token) for the browser client. Shared so
+ * a signed-in session created server side can hand its token to this client.
+ */
+export const checkoutTokenStore = new MemoryCheckoutTokenStore();
 
 export function getStorefront(): AimeeStorefrontClient {
   if (!client) {
@@ -20,6 +30,7 @@ export function getStorefront(): AimeeStorefrontClient {
       publishableKey,
       storeId: process.env.NEXT_PUBLIC_STORE_ID,
       baseUrl: process.env.NEXT_PUBLIC_CORE_API_URL,
+      checkoutTokenStore,
     });
   }
   return client;

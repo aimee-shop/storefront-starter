@@ -42,6 +42,7 @@ export function CheckoutFlow({
   savedAddresses = [],
   savedCards = [],
   customerEmail,
+  signedIn = false,
 }: {
   /** Saved customer addresses (signed-in only); empty for guests. */
   savedAddresses?: StorefrontAddress[];
@@ -49,6 +50,8 @@ export function CheckoutFlow({
   savedCards?: SavedPaymentMethod[];
   /** Signed-in customer email for address form defaults. */
   customerEmail?: string | null;
+  /** True when the shopper has a customer session; the session is created with their bearer. */
+  signedIn?: boolean;
 }) {
   const router = useRouter();
   const cart = useCartStore((s) => s.cart);
@@ -102,6 +105,7 @@ export function CheckoutFlow({
     setCreateFailed(false);
     void createFromCart(cartId, {
       guestToken: cart?.guestToken ?? null,
+      signedIn,
     }).catch(() => {
       if (createForCartId.current === cartId) {
         createForCartId.current = null;
@@ -113,6 +117,7 @@ export function CheckoutFlow({
     isEmpty,
     cartId,
     cart?.guestToken,
+    signedIn,
     checkoutId,
     session,
     createFromCart,
@@ -143,6 +148,7 @@ export function CheckoutFlow({
     createForCartId.current = cartId;
     void createFromCart(cartId, {
       guestToken: cart?.guestToken ?? null,
+      signedIn,
     }).catch(() => {
       createForCartId.current = null;
       setCreateFailed(true);

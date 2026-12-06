@@ -62,6 +62,7 @@ export default async function CheckoutPage() {
       savedAddresses={savedAddresses}
       savedCards={savedCards}
       customerEmail={customerEmail}
+      signedIn={!!customer}
     />
   );
 }

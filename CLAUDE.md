@@ -39,6 +39,9 @@ npm run dev          # Start dev server (localhost:3010)
 npm run build        # Production build
 npm run start        # Run production build (localhost:3010)
 npm run lint         # Run ESLint
+npm test             # Vitest unit tests
+npx tsc --noEmit     # Typecheck (no npm script)
+npm run e2e:smoke    # Playwright @smoke tests; starts a mock Core/Payments API, builds and serves the storefront
 ```
 
 Default Next.js bundler (Turbopack). Do not pass `--webpack` or stub Node
@@ -52,7 +55,7 @@ SDK entry or the SDK import graph -- not a webpack fallback.
 
 - **Framework**: Next.js 16 (App Router)
 - **UI**: Tailwind CSS 4 + shadcn/ui + Radix UI (NO MUI)
-- **State**: RSC-first (server components fetch via the SDK); no client state libraries yet
+- **State**: RSC-first (server components fetch via the SDK); Zustand for client state (`stores/`: cart, checkout, market preference)
 - **API**: @aimee.shop/sdk (API key auth for server, Cognito for customer auth)
 - **CMS Rendering**: @aimee.shop/blocks (block renderers + CSS theming)
 - **Font**: Geist (via next/font)
@@ -215,12 +218,3 @@ not prompt. The OAuth connection sets your tenant/store context, so `use_sdk` ex
 SDK methods AS YOU, with your RBAC role (reads open, writes confirm, destructive
 blocked). A "No tenant could be verified" error means the signed-in account is not yet
 a member of the store's tenant -- create/join it in the admin dashboard, then retry.
-
-## Deployed environments
-
-- **Dev (template)**: Vercel project `storefront-starter-dev` --
-  `https://storefront-starter-dev.vercel.app` (custom domain `store-dev.aimee.shop`
-  when Cloudflare CNAME is set). API: `https://api-dev.aimee.shop`.
-- Env vars: see `.env.example` and infrastructure `docs/storefront-dev-deploy.md`.
-- Pushes to `development` deploy via the Vercel GitLab integration (production
-  branch `development` on `storefront-starter-dev`). No CI deploy job or hook.

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import type { ConfirmPaymentFn } from '@/components/checkout/CheckoutPaymentForm';
 import { FormAlert } from '@/components/account/FormAlert';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,6 +20,7 @@ import {
   resolveConfirmationOrderParam,
   saveGuestConfirmationHandoff,
 } from '@/lib/checkout-confirmation';
+import { watchStripeChallenge } from '@/lib/stripe-challenge';
 import { useCartStore } from '@/stores/cart-store';
 import { useCheckoutStore } from '@/stores/checkout-store';
 
@@ -50,6 +52,7 @@ export function CheckoutPaymentStep({
   const router = useRouter();
   const paymentIntent = useCheckoutStore((s) => s.paymentIntent);
   const completion = useCheckoutStore((s) => s.completion);
+  const customerId = useCheckoutStore((s) => s.session?.customerId);
   const isLoading = useCheckoutStore((s) => s.isLoading);
   const storeError = useCheckoutStore((s) => s.error);
   const ensurePaymentIntent = useCheckoutStore((s) => s.ensurePaymentIntent);
@@ -68,10 +71,24 @@ export function CheckoutPaymentStep({
     savedCards[0]?.id ?? NEW_CARD
   );
   const savedCard = savedCards.find((pm) => pm.id === selectedId) ?? null;
-  // Paying with a saved card needs the shopper's Stripe customer on the intent.
-  const intentOptions = { savePaymentMethod: savedCard !== null };
-  const confirmRef = useRef<ConfirmPaymentFn | null>(null);
+  const [saveCard, setSaveCard] = useState(false);
+  // Paying with a saved card needs the shopper's Stripe customer on the intent;
+  // the same flag vaults a new card the shopper asked to keep.
+  const intentOptions = { savePaymentMethod: savedCard !== null || saveCard };
+  // Null until Stripe.js has loaded; Pay now stays disabled until then.
+  const [confirm, setConfirm] = useState<ConfirmPaymentFn | null>(null);
   const loadStarted = useRef(false);
+  // Set while confirm (and so a 3DS challenge) is in flight; removes the challenge frames.
+  const dropChallenge = useRef<(() => void) | null>(null);
+
+  // Leaving the step (route change, browser Back) must not leave Stripe's
+  // 3DS overlay mounted over the next page.
+  useEffect(() => {
+    return () => {
+      dropChallenge.current?.();
+      dropChallenge.current = null;
+    };
+  }, []);
 
   // Load intent once on mount (same latch pattern as ShippingMethodForm rates).
   useEffect(() => {
@@ -85,8 +102,8 @@ export function CheckoutPaymentStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ensurePaymentIntent, completion]);
 
-  const handleReady = useCallback((confirm: ConfirmPaymentFn) => {
-    confirmRef.current = confirm;
+  const handleReady = useCallback((next: ConfirmPaymentFn | null) => {
+    setConfirm(() => next);
   }, []);
 
   const handleRetryIntent = () => {
@@ -104,18 +121,20 @@ export function CheckoutPaymentStep({
       setFormError('Payment is not ready. Please try again.');
       return;
     }
-    const confirm = confirmRef.current;
-    if (!confirm) {
-      setFormError('Card form is still loading. Wait a moment and try again.');
-      return;
-    }
+    if (!confirm) return;
 
     setFormError(null);
     setPaying(true);
     try {
       // A refusal (new total, shipping gone) sets storeError and throws.
       const intent = await preparePaymentForConfirm(intentOptions);
-      const result = await confirm(intent.clientSecret);
+      dropChallenge.current = watchStripeChallenge();
+      let result: Awaited<ReturnType<ConfirmPaymentFn>>;
+      try {
+        result = await confirm(intent.clientSecret);
+      } finally {
+        dropChallenge.current = null;
+      }
       if (!result.success) {
         // Session stays OPEN / payment_setup server-side; allow another card.
         clearPaymentIntent();
@@ -298,6 +317,22 @@ export function CheckoutPaymentStep({
         />
       </div>
 
+      {customerId && !savedCard && (
+        <div className="space-y-1">
+          <Label className="flex items-center gap-3 font-normal">
+            <Checkbox
+              checked={saveCard}
+              onCheckedChange={(checked) => setSaveCard(checked === true)}
+              disabled={busy}
+            />
+            <span className="text-sm">Save my card for future checkouts</span>
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            Applies when paying by card.
+          </p>
+        </div>
+      )}
+
       <p className="text-xs text-muted-foreground">
         Your card is processed securely by Stripe. We never store full card
         numbers.
@@ -306,7 +341,7 @@ export function CheckoutPaymentStep({
       <Button
         type="button"
         onClick={() => void handlePay()}
-        disabled={busy}
+        disabled={busy || !confirm}
         className="w-full sm:w-auto"
       >
         {paying ? 'Processing...' : 'Pay now'}

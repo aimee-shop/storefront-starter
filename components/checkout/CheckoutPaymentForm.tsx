@@ -40,7 +40,8 @@ export type ConfirmPaymentFn = (
 ) => Promise<PaymentConfirmResult>;
 
 /**
- * Inner form inside Stripe Elements. Exposes confirmPayment via onReady.
+ * Inner form inside Stripe Elements. Exposes confirmPayment via onReady, and
+ * withdraws it (null) when it can no longer be used.
  * Card data goes only to Stripe (SAQ A) -- never to Aimee servers.
  */
 function StripeCardInput({
@@ -48,7 +49,7 @@ function StripeCardInput({
   disabled,
   savedMethodId,
 }: {
-  onReady?: (confirmPayment: ConfirmPaymentFn) => void;
+  onReady?: (confirmPayment: ConfirmPaymentFn | null) => void;
   disabled?: boolean;
   savedMethodId?: string | null;
 }) {
@@ -121,9 +122,9 @@ function StripeCardInput({
   );
 
   useEffect(() => {
-    if (stripe && elements && onReady) {
-      onReady(confirmPayment);
-    }
+    if (!stripe || !elements || !onReady) return;
+    onReady(confirmPayment);
+    return () => onReady(null);
   }, [stripe, elements, onReady, confirmPayment]);
 
   return (
@@ -160,7 +161,7 @@ export function CheckoutPaymentForm({
   savedMethodId,
 }: {
   publishableKey: string;
-  onReady?: (confirmPayment: ConfirmPaymentFn) => void;
+  onReady?: (confirmPayment: ConfirmPaymentFn | null) => void;
   disabled?: boolean;
   /** Stripe payment method id of the saved card to pay with; omit for a new card. */
   savedMethodId?: string | null;

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import type { ConfirmPaymentFn } from '@/components/checkout/CheckoutPaymentForm';
 
 let confirmImpl: ConfirmPaymentFn;
+let stripeLoaded = true;
 const unmountCardForm = vi.fn();
 
 // Stands in for the Stripe card form: hands confirm to the step and records
@@ -13,11 +14,11 @@ function MockCardForm({
   onReady,
   savedMethodId,
 }: {
-  onReady?: (fn: ConfirmPaymentFn) => void;
+  onReady?: (fn: ConfirmPaymentFn | null) => void;
   savedMethodId?: string | null;
 }) {
   useEffect(() => {
-    onReady?.((secret) => confirmImpl(secret));
+    if (stripeLoaded) onReady?.((secret) => confirmImpl(secret));
     return () => unmountCardForm();
   }, [onReady]);
   return <div data-testid="card-form" data-saved-method={savedMethodId ?? ''} />;
@@ -39,7 +40,7 @@ const checkoutState = {
   completion: null,
   isLoading: false,
   error: null as string | null,
-  session: null,
+  session: null as { customerId?: string } | null,
   ensurePaymentIntent: vi.fn(() => new Promise(() => {})),
   preparePaymentForConfirm: vi.fn(),
   completeCheckout: vi.fn(),
@@ -76,6 +77,8 @@ describe('CheckoutPaymentStep', () => {
   });
 
   beforeEach(() => {
+    stripeLoaded = true;
+    checkoutState.session = null;
     checkoutState.error = null;
     checkoutState.preparePaymentForConfirm.mockResolvedValue(
       checkoutState.paymentIntent
@@ -174,6 +177,28 @@ describe('CheckoutPaymentStep', () => {
     await waitFor(() =>
       expect(checkoutState.preparePaymentForConfirm).toHaveBeenLastCalledWith({
         savePaymentMethod: false,
+      })
+    );
+  });
+
+  it('keeps Pay now disabled until the card form is ready', () => {
+    stripeLoaded = false;
+    render(<CheckoutPaymentStep />);
+
+    expect(screen.getByRole('button', { name: 'Pay now' })).toHaveProperty('disabled', true);
+  });
+
+  it('vaults a new card only when a signed-in shopper ticks the save box', async () => {
+    confirmImpl = () => Promise.resolve({ success: false, error: 'declined' });
+    checkoutState.session = { customerId: 'cust-1' };
+    render(<CheckoutPaymentStep />);
+
+    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(screen.getByRole('button', { name: 'Pay now' }));
+
+    await waitFor(() =>
+      expect(checkoutState.preparePaymentForConfirm).toHaveBeenLastCalledWith({
+        savePaymentMethod: true,
       })
     );
   });

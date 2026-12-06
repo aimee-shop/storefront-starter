@@ -8,6 +8,7 @@ import type {
 } from '@aimee.shop/sdk';
 import {
   completeCheckoutSession,
+  createCustomerCheckoutSession,
   prepareCheckoutPayment,
   type PrepareCheckoutPaymentResult,
 } from '@/app/checkout/actions';
@@ -15,9 +16,9 @@ import {
   isValidPaymentIntent,
   type CheckoutPaymentIntent,
 } from '@/lib/checkout-payment';
-import { getStorefront } from '@/lib/storefront-client';
+import { checkoutTokenStore, getStorefront } from '@/lib/storefront-client';
 
-/** `savePaymentMethod`: the shopper is paying with a saved card (binds their Stripe customer). */
+/** `savePaymentMethod`: paying with a saved card, or saving the new one (binds their Stripe customer). */
 export interface PaymentIntentOptions {
   savePaymentMethod?: boolean;
 }
@@ -33,7 +34,7 @@ interface CheckoutState {
   error: string | null;
   createFromCart: (
     cartId: string,
-    options?: { guestToken?: string | null }
+    options?: { guestToken?: string | null; signedIn?: boolean }
   ) => Promise<void>;
   updateShippingAddress: (address: UpdateShippingAddressDto) => Promise<void>;
   fetchShippingRates: () => Promise<void>;
@@ -154,10 +155,29 @@ export const useCheckoutStore = create<CheckoutState>()((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const guestToken = options?.guestToken?.trim() || undefined;
-      const session = await getStorefront().checkout.create({
-        cartId,
-        ...(guestToken ? { guestToken } : {}),
-      });
+      let session: CheckoutSession | undefined;
+      // A signed-in shopper's session is created server side with their
+      // bearer; the browser has none and would create it as a guest.
+      if (options?.signedIn) {
+        const created = await createCustomerCheckoutSession({
+          cartId,
+          ...(guestToken ? { guestToken } : {}),
+        });
+        if (created.ok) {
+          session = created.session;
+          if (created.checkoutToken) {
+            await checkoutTokenStore.set(session.id, created.checkoutToken);
+          }
+        } else if (created.reason !== 'signed_out') {
+          throw new Error('Could not start checkout. Please try again.');
+        }
+      }
+      if (!session) {
+        session = await getStorefront().checkout.create({
+          cartId,
+          ...(guestToken ? { guestToken } : {}),
+        });
+      }
       set({
         checkoutId: session.id,
         session,

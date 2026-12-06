@@ -2,12 +2,98 @@
 
 import type {
   CheckoutCompletionResult,
+  CheckoutSession,
   CheckoutRefusalTotals,
 } from '@aimee.shop/sdk';
-import { CHECKOUT_REFUSAL_CODES, getCheckoutRefusal } from '@aimee.shop/sdk';
+import {
+  CHECKOUT_REFUSAL_CODES,
+  ConflictError,
+  getCheckoutRefusal,
+  ValidationError,
+} from '@aimee.shop/sdk';
+import { createStorefrontClient } from '@aimee.shop/sdk/storefront';
 import { config } from '@/lib/config';
 import type { CheckoutPaymentIntent } from '@/lib/checkout-payment';
+import { getCustomerSessionWithToken } from '@/lib/customer-session';
 import { sdk } from '@/lib/sdk';
+
+export interface CreateCustomerCheckoutInput {
+  cartId: string;
+  /** The cart's guest token, when the cart was started as a guest. */
+  guestToken?: string;
+}
+
+/**
+ * - ok: `checkoutToken` is the session token the browser must send (X-Checkout-Token).
+ * - signed_out: no valid customer session; the browser creates as a guest.
+ * - cart_inactive: the cart is no longer active (CART_NOT_ACTIVE).
+ * - failed: anything else.
+ */
+export type CreateCustomerCheckoutResult =
+  | { ok: true; session: CheckoutSession; checkoutToken?: string }
+  | { ok: false; reason: 'signed_out' | 'cart_inactive' | 'failed' };
+
+/** The session token goes back to the browser, which has no customer bearer to prove the session. */
+function withToken(session: CheckoutSession): CreateCustomerCheckoutResult {
+  return session.accessToken
+    ? { ok: true, session, checkoutToken: session.accessToken }
+    : { ok: true, session };
+}
+
+function isCartNotActive(error: unknown): boolean {
+  return (
+    error instanceof ValidationError &&
+    error.errors.some((field) => field.code === 'CART_NOT_ACTIVE')
+  );
+}
+
+/**
+ * Create the checkout session as the signed-in shopper. The customer token is
+ * an httpOnly cookie, so a browser create reaches core-api with the
+ * publishable key only and the session has no customerId (payments then
+ * cannot bind the shopper's saved Stripe customer). This makes the same
+ * shopper request with the shopper's bearer added.
+ */
+export async function createCustomerCheckoutSession(
+  input: CreateCustomerCheckoutInput
+): Promise<CreateCustomerCheckoutResult> {
+  if (!config.publishableKey) {
+    console.error(
+      '[checkout] cannot create a customer checkout: NEXT_PUBLIC_AIMEE_PUBLISHABLE_KEY is not set'
+    );
+    return { ok: false, reason: 'failed' };
+  }
+  const signedIn = await getCustomerSessionWithToken();
+  if (!signedIn) return { ok: false, reason: 'signed_out' };
+
+  const checkout = createStorefrontClient({
+    publishableKey: config.publishableKey,
+    storeId: config.storeId,
+    baseUrl: config.coreApiUrl,
+  }).checkout.withCustomer(signedIn.accessToken);
+  try {
+    try {
+      const session = await checkout.create({
+        cartId: input.cartId,
+        ...(input.guestToken ? { guestToken: input.guestToken } : {}),
+      });
+      return withToken(session);
+    } catch (error) {
+      if (!(error instanceof ConflictError)) throw error;
+      // The cart already has an open session; the bearer proves it. A list
+      // carries no token, so binding the customer rotates and returns one.
+      const existing = (await checkout.listByCart(input.cartId)).data[0];
+      if (!existing) throw error;
+      return withToken(
+        await checkout.update(existing.id, { customerId: signedIn.customer.id })
+      );
+    }
+  } catch (error) {
+    if (isCartNotActive(error)) return { ok: false, reason: 'cart_inactive' };
+    console.error('[checkout] customer checkout create failed', error);
+    return { ok: false, reason: 'failed' };
+  }
+}
 
 export interface PrepareCheckoutPaymentInput {
   checkoutId: string;
@@ -16,7 +102,8 @@ export interface PrepareCheckoutPaymentInput {
   /**
    * Bind the customer's Stripe customer to the intent. Needed to pay with a
    * saved card; also vaults a newly entered card, so send it only when the
-   * shopper chose a saved card. Registered customers only.
+   * shopper chose a saved card or asked to save the new one. Registered
+   * customers only.
    */
   savePaymentMethod?: boolean;
 }
