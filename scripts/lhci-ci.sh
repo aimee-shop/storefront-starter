@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Start production server, resolve Lighthouse URLs (incl. a live PDP slug),
-# run lhci autorun, then tear down. Used by the GitLab lighthouse job.
+# run lhci autorun, then tear down. Run via npm run lhci.
 set -euo pipefail
 
 BASE_URL="${LHCI_BASE_URL:-http://localhost:3010}"
@@ -35,9 +35,8 @@ done
 echo "[lhci-ci] server ready"
 
 # Prefer a real product from the sitemap so PDP budgets reflect a real page.
-# If the catalog is empty or the storefront API key cannot list products
-# (e.g. api-dev RBAC permission snapshot empty for API keys), fall back to
-# LHCI_PRODUCT_SLUG so we still gate JS/LCP on a PDP URL shape.
+# If the catalog is empty or the storefront API key cannot list products,
+# fall back to LHCI_PRODUCT_SLUG so we still gate JS/LCP on a PDP URL shape.
 sitemap="$(curl -sf "${BASE_URL}/sitemap.xml" || true)"
 slug=""
 if [[ -n "${sitemap}" ]]; then

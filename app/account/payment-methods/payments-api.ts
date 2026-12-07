@@ -10,10 +10,10 @@ import type { SavedPaymentMethod } from './types';
 export type { SavedPaymentMethod };
 
 /**
- * Shopper saved-card CRUD is core-api HTTP (DEP-76):
+ * Shopper saved-card CRUD is Core API HTTP:
  * GET/POST /v1/storefront/payment-methods*.
  * Auth is the storefront key + customer JWT. customerId is never sent --
- * core-api resolves it via StorefrontAuthService.resolveCustomer.
+ * the Core API resolves it from the token.
  * There is no public @aimee.shop/sdk vault client; do not add one.
  */
 

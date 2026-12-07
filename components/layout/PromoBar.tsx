@@ -46,7 +46,7 @@ function parsePromoFields(
 /**
  * Load promo-bar fields. Miss/outage -> FALLBACK. Suppress or a successful
  * CMS entry with empty message -> null (bar hidden). Cached on tag `cms`
- * so a missing entry does not hit core-api on every layout render.
+ * so a missing entry does not hit the Core API on every layout render.
  */
 async function loadPromoFields(): Promise<PromoBarFields | null> {
   const resolved = await resolveSlot('promo-bar');
@@ -67,8 +67,8 @@ const getPromoFields = unstable_cache(loadPromoFields, ['promo-bar', 'default'],
 /**
  * Slim promo strip above the header. Reads CMS collection `promo-bar`
  * entry `default` (fields: message, linkLabel?, linkHref?). Any error
- * or missing entry renders the static fallback -- safe regardless of
- * core-api chrome seed / public-delivery deploy order. Explicitly empty
+ * or missing entry renders the static fallback -- safe even before the
+ * collection exists. Explicitly empty
  * CMS message hides the bar.
  */
 export async function PromoBar() {

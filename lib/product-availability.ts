@@ -45,7 +45,7 @@ export function getAvailabilityState(
   // Untracked goods have no stock rows; the cart does not check them.
   if (!isInventoryTrackingEnabled(input)) return 'in-stock';
 
-  // Missing summary is unknown, not out of stock (starter#41).
+  // Missing summary is unknown, not out of stock.
   if (!input.inventory) return 'unknown';
 
   switch (input.inventory.status) {

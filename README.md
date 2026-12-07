@@ -12,16 +12,13 @@ What you get:
 - Customer accounts (Cognito-backed sign-in, addresses, order history)
 - App platform mounts for certified storefront packages and scripts
 
-Stack: Next.js 16 (App Router), Tailwind CSS 4, shadcn/ui, `@aimee.shop/sdk` 0.0.2,
-`@aimee.shop/blocks` 0.0.2.
+Stack: Next.js 16 (App Router), Tailwind CSS 4, shadcn/ui, `@aimee.shop/sdk`,
+`@aimee.shop/blocks`.
 
-Public artifact (anonymous, no GitLab invite or npm token):
+Get the template (no account or npm token needed):
 
 - Repository: https://github.com/aimee-shop/storefront-starter
-- Versioned tarball: https://github.com/aimee-shop/storefront-starter/archive/refs/tags/v0.1.0.tar.gz
-
-GitLab `aimee.shop/storefront-starter` is the canonical Aimee development
-repo and is private. Do not clone it unless you already have workspace access.
+- Versioned tarball: https://github.com/aimee-shop/storefront-starter/archive/refs/tags/v0.1.2.tar.gz
 
 ## Quick start
 
@@ -40,16 +37,13 @@ cp .env.example .env.local
 Or unpack a tagged tarball:
 
 ```bash
-curl -fsSL https://github.com/aimee-shop/storefront-starter/archive/refs/tags/v0.1.0.tar.gz | tar -xz
-cd storefront-starter-0.1.0
+curl -fsSL https://github.com/aimee-shop/storefront-starter/archive/refs/tags/v0.1.2.tar.gz | tar -xz
+cd storefront-starter-0.1.2
 ```
 
 `npm install` uses the public npm registry. No `NPM_TOKEN` and no private
-registry. Dependencies are the published `@aimee.shop/sdk@0.0.2` and
-`@aimee.shop/blocks@0.0.2` packages (no local tarballs, overrides, or
-workspace artifacts). `@aimee.shop/sdk-platform` is the matching 0.0.2 pair
-for optional live app-mount resolution (`APPS_MOUNT_SOURCE=sdk`) and is
-not a required install.
+registry. The `@aimee.shop/sdk` and `@aimee.shop/blocks` versions are pinned
+in `package.json`.
 
 Fill `.env.local` (see Configuration), then:
 
@@ -60,21 +54,20 @@ npm run dev
 The dev server runs at http://localhost:3010.
 
 With the Aimee Claude Code plugin installed, `/aimee:scaffold` can do this
-copy-and-configure step once it is pointed at the public URL above.
+copy-and-configure step.
 
 ## Configuration
 
 Copy `.env.example` to `.env.local`. Required:
 
 ```bash
-NEXT_PUBLIC_CORE_API_URL=https://api-dev.aimee.shop   # explicit API base URL
+NEXT_PUBLIC_CORE_API_URL=https://api.aimee.shop       # explicit API base URL
 NEXT_PUBLIC_STORE_ID=<your-store-id>
 AIMEE_API_KEY=<sk-key>                                # server-only, never NEXT_PUBLIC_
 NEXT_PUBLIC_AIMEE_PUBLISHABLE_KEY=<pk-key>            # browser-safe
 ```
 
-Pass the API URL explicitly. The starter does not depend on sdk#6 environment
-resolution.
+The API URL is always set explicitly.
 
 ### Secret key vs publishable key
 
@@ -94,8 +87,7 @@ These are two different credentials. Never paste `AIMEE_API_KEY` into a
 In the Aimee admin: **Settings > API Keys > Create storefront key set**.
 That mints the paired sk/pk keys for your store and shows a one-time `.env`
 block. A human copies those values into `.env.local` or the host's env UI.
-Do not paste secrets into an agent chat. Automated scoped mint (core-api#31)
-is not shipped; this starter does not pretend that it is.
+Do not paste secrets into an agent chat.
 
 Optional variables (site URL, Cognito pool for non-production, payments
 service URL, app script allowlists, sandbox noindex) are documented in
@@ -117,15 +109,14 @@ is a preview against your sandbox, not a production launch.
 
 ## Vercel (one secure path)
 
-Use **your** Vercel account. Do not attach this copy to Aimee's
-`storefront-starter-dev` project or reuse Acme keys.
+Use **your** Vercel account and your own store keys.
 
 1. Push `my-store` to a git remote you own (GitHub/GitLab).
 2. Vercel: Add New Project > import that repo. Framework: Next.js. Install
    `npm ci`, build `npm run build`. Node 24.x.
 3. Project Settings > Environment Variables (Production + Preview):
 
-   - `NEXT_PUBLIC_CORE_API_URL` -- your API origin (for example `https://api-dev.aimee.shop`)
+   - `NEXT_PUBLIC_CORE_API_URL` -- your API origin (for example `https://api.aimee.shop`)
    - `NEXT_PUBLIC_STORE_ID` -- store UUID
    - `NEXT_PUBLIC_SITE_URL` -- this deployment origin (`https://...vercel.app` or your domain)
    - `NEXT_PUBLIC_AIMEE_PUBLISHABLE_KEY` -- `pk_` value (not sensitive as a secret, still store-scoped)
@@ -171,16 +162,12 @@ diff stays small:
 ```bash
 git remote add upstream https://github.com/aimee-shop/storefront-starter.git
 git fetch upstream --tags
-git merge v0.1.0
+git merge v0.1.2
 ```
 
-Do not open pull requests on the GitHub copy. Aimee develops on GitLab.
+The GitHub repository is a published copy of the template and does not take
+pull requests.
 
 ## Docs
 
-Preview docs host: https://docs-dev.aimee.shop
-
-The canonical `https://docs.aimee.shop` host is a separate launch/DNS gate
-and may not resolve yet. Signup and production API DNS are also separate
-gates. This template is usable against a reachable API URL with keys from
-admin; it is not proof that production onboarding is live.
+https://docs.aimee.shop

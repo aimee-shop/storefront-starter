@@ -2,7 +2,7 @@
  * Format a price in minor units for display.
  * Currency comes from the API (cart/order); never convert client-side.
  *
- * Minor-unit exponents mirror core-api MoneyUtil (0 / 2 / 3 / 4).
+ * Minor-unit exponents mirror the Core API (0 / 2 / 3 / 4).
  */
 
 /** Currencies with no fractional minor unit (1 major = 1 minor). */

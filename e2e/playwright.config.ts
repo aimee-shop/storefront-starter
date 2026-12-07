@@ -16,7 +16,7 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
 const mockApiUrl = process.env.E2E_MOCK_API_URL || 'http://127.0.0.1:3099';
 
 // Env for the storefront process started by webServer. NEXT_PUBLIC_* must be
-// set at build time (inlined). Do not reuse the GitLab build job artifact --
+// set at build time (inlined). Do not reuse a CI build artifact --
 // that bundle bakes the real API URL.
 const storefrontEnv: Record<string, string> = {
   ...process.env,

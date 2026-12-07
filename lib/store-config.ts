@@ -23,7 +23,7 @@ import { readGuestCheckout } from './guest-checkout';
 export interface StoreConfig {
   storeName: string;
   theme: ThemeSettings;
-  /** When false, guests must sign in before checkout (core-api features.checkout.guestCheckout). */
+  /** When false, guests must sign in before checkout (store setting features.checkout.guestCheckout). */
   guestCheckout: boolean;
 }
 

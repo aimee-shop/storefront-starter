@@ -1,5 +1,5 @@
 /**
- * Lighthouse CI budgets for storefront MR gates (issue #22).
+ * Lighthouse CI budgets for the storefront.
  *
  * Tuning:
  * - Purpose is regression gating, not perfect Core Web Vitals scores.
@@ -8,14 +8,12 @@
  *     CLS ~0.26; cart LCP ~2.6s / CLS ~0.12; checkout CLS ~0.11.
  * - Starting budgets below sit just above that baseline (+ headroom for
  *   single-run noise). Aspirational CWV targets remain LCP 2.5s / CLS 0.1;
- *   tighten toward them after ~2 weeks of green MR medians.
+ *   tighten toward them after ~2 weeks of green medians.
  * - numberOfRuns=3 + median (2026-07-27). At numberOfRuns=1 the lab timings
- *   were noise-dominated on shared runners: the same commit measured PDP TBT
+ *   were noise-dominated in CI: the same commit measured PDP TBT
  *   527ms then 415ms, and cart TBT passed then hit 750ms, with no code change.
  *   Three runs at the median costs ~3x job time (~5 -> ~15 min) and buys a
- *   gate that fails on regressions instead of on runner load.
- * - Complements k6 API thresholds in testing (server latency vs
- *   browser-perceived speed).
+ *   gate that fails on regressions instead of on machine load.
  *
  * URL list is owned by scripts/lhci-ci.sh (sets LHCI_URLS after resolving a
  * live product slug from the sitemap). Run via `npm run lhci`, not raw lhci.
@@ -66,7 +64,7 @@ module.exports = {
       },
     },
     upload: {
-      // Job artifacts only -- no temporary-public-storage (issue AC).
+      // Job artifacts only -- no temporary-public-storage (reports stay private).
       target: 'filesystem',
       outputDir: './lhci-reports',
     },

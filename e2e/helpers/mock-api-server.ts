@@ -549,7 +549,7 @@ export function createMockApiHandler() {
     }
 
     // ---- Checkout (browser + server PI path) ----
-    // Guest create is gated in the storefront RSC (guestCheckout flag). Core-api
+    // Guest create is gated in the storefront RSC (guestCheckout flag). The Core API
     // also enforces it; the browser storefront client uses a publishable key only
     // (no Authorization), so the mock does not re-check JWT here.
     if (method === 'POST' && path === '/v1/checkout/sessions') {

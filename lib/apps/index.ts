@@ -30,7 +30,7 @@ export type {
   ExtensionTelemetryPayload,
 } from './telemetry/extension-telemetry';
 
-// Privileged remote scripts (#21)
+// Privileged remote scripts
 export { SCRIPT_ERROR_CODES, ScriptVerifyError } from './scripts/errors';
 export type { ScriptErrorCode } from './scripts/errors';
 export type {

@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from 'crypto';
 export const CACHE_WEBHOOK_SIGNATURE_HEADER = 'x-aimee-webhook-signature';
 
 /**
- * Verify the HMAC used by core-api cache webhooks.
+ * Verify the HMAC used by Core API cache webhooks.
  * Signature string is `t={unixSeconds},v1={hex}` over `{unixSeconds}.{rawBody}`.
  * Same format as UCP outbound webhooks.
  */

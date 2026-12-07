@@ -173,8 +173,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
 
   // KNOWN LIMITATION: the sale filter is applied client-side AFTER pagination,
   // so it only filters the current page (12 items), not the whole catalog --
-  // the products API has no onSale filter (confirmed gap, tracked via core-api
-  // handoff). Page counts also reflect the unfiltered total while sale=true.
+  // the products API has no onSale filter. Page counts also reflect the unfiltered total while sale=true.
   // TODO: Replace with server-side onSale filter when the API supports it.
   const filteredProducts = sale
     ? products.filter((p) => p.compareAtPrice && p.compareAtPrice > (p.price ?? 0))

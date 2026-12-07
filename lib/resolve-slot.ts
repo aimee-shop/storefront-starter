@@ -29,7 +29,7 @@ function isSlotId(value: string): value is SlotId {
 }
 
 /**
- * Experience serving waits on DEP-14 (experience-api does not exist).
+ * Experience serving is not available yet.
  * Always skip so CMS-only v1 callers keep working. Later: suppress | card.
  */
 async function tryExperienceSlot(
@@ -40,7 +40,7 @@ async function tryExperienceSlot(
 }
 
 /**
- * CMS-only slot fallthrough (starter#33). Caller supplies the template React
+ * CMS-only slot fallthrough. Caller supplies the template React
  * node. Miss / outage / unknown slotId / cmsFallback none -> null.
  */
 export async function resolveSlot(

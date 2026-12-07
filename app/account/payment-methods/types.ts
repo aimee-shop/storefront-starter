@@ -1,6 +1,6 @@
 /**
  * Safe-to-display payment method fields only.
- * Mirrors core-api StorefrontPaymentMethodDto display fields (never PAN).
+ * Mirrors the Core API payment method display fields (never PAN).
  * Shared by server fetch helpers and client list/card components.
  */
 export interface SavedPaymentMethod {

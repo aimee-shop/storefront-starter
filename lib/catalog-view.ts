@@ -62,7 +62,7 @@ function readBound(value: unknown): number | undefined {
 
 /**
  * Price-range bound in minor units.
- * core-api serializes the BigInt cents as an integer string ("1200" is $12.00);
+ * The Core API serializes the BigInt cents as an integer string ("1200" is $12.00);
  * numbers are already minor units. A decimal string is not a cent value.
  */
 function readMoneyBound(value: unknown): number | undefined {

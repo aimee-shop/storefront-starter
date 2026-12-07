@@ -1,11 +1,10 @@
 /**
  * Locked v1 storefront slot map.
  *
- * Source of truth: requirements/storefront-content-architecture.md section 3.2
- * (aimee-planning#120). SlotDefinition seeding in core-api must use these
- * slotIds. Do not invent a second list.
+ * Slot definitions seeded on the platform use these slotIds. Do not invent a
+ * second list.
  *
- * Runtime helper: lib/resolve-slot.ts (starter#33, CMS-only until DEP-14).
+ * Runtime helper: lib/resolve-slot.ts (CMS-only for now).
  */
 
 export const SLOT_SURFACES = ['chrome', 'homepage', 'pdp'] as const;

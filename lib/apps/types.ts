@@ -106,7 +106,7 @@ export interface VerifiedMountRegistry {
   platform: PlatformVersions;
   packages: VerifiedPackage[];
   /**
-   * Privileged remote scripts (#21). Optional for backward compatibility with
+   * Privileged remote scripts. Optional for backward compatibility with
    * registries written before script support; treat missing as [].
    */
   scripts?: VerifiedScript[];

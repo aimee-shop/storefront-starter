@@ -232,7 +232,7 @@ describe('searchItemToProduct', () => {
 
 describe('toProductDetail', () => {
   it('labels the PDP price the same as the cart line for that variant', () => {
-    // core-api sends the range as cent strings and cart money as cent strings.
+    // The Core API sends the range as cent strings and cart money as cent strings.
     const mug = baseProduct();
     Object.assign(mug, {
       priceRange: { min: '1200', max: '1200', currency: 'USD' },

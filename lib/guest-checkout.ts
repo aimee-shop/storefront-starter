@@ -1,6 +1,6 @@
 /**
  * Read features.checkout.guestCheckout from merged store configuration.
- * Missing or non-boolean values default to true (matches core-api defaults).
+ * Missing or non-boolean values default to true (matches Core API defaults).
  */
 export function readGuestCheckout(features: unknown): boolean {
   if (!features || typeof features !== 'object') return true;

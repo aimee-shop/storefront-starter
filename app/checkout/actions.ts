@@ -49,7 +49,7 @@ function isCartNotActive(error: unknown): boolean {
 
 /**
  * Create the checkout session as the signed-in shopper. The customer token is
- * an httpOnly cookie, so a browser create reaches core-api with the
+ * an httpOnly cookie, so a browser create reaches the Core API with the
  * publishable key only and the session has no customerId (payments then
  * cannot bind the shopper's saved Stripe customer). This makes the same
  * shopper request with the shopper's bearer added.

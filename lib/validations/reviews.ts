@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Storefront review submit shape. Mirrors ReviewsValidatorService on core-api:
+ * Storefront review submit shape. Mirrors the Core API review rules:
  * rating 1-5, title max 200, comment 10-5000 when present, at least one of
  * title or comment.
  */

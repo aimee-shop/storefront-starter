@@ -1,5 +1,5 @@
 /**
- * SetupIntent shape returned by core-api POST /v1/storefront/payment-methods/setup-intents.
+ * SetupIntent shape returned by Core API POST /v1/storefront/payment-methods/setup-intents.
  * publishableKey comes from that JSON -- never from a starter env Stripe pk.
  */
 export interface VaultSetupIntent {

@@ -23,7 +23,7 @@ if (rawSiteUrl && !URL.canParse(rawSiteUrl)) {
 /**
  * Resolve absolute site origin for metadata/canonicals.
  * Local defaults stay on http://; non-local hosts forced to https so
- * metadata never advertises http://store-dev.example style origins.
+ * metadata never advertises http:// origins for public hosts.
  */
 function resolveSiteUrl(raw: string | undefined): string {
   if (!raw || !URL.canParse(raw)) {

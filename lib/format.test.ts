@@ -47,7 +47,7 @@ describe('formatPrice', () => {
   });
 
   it('does not divide ISK by 100', () => {
-    // core-api sends ISK with no minor unit: 1500 = 1,500 kr
+    // The Core API sends ISK with no minor unit: 1500 = 1,500 kr
     expect(formatPrice(1500, 'ISK')).toMatch(/1,500/);
   });
 

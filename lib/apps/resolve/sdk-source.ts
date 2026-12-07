@@ -320,7 +320,7 @@ export class SdkActiveMountSource implements ActiveMountSource {
     return mounts;
   }
 
-  /** Privileged remote scripts (#21) from active projection + manifest. */
+  /** Privileged remote scripts from active projection + manifest. */
   async listPrivilegedScripts(): Promise<ActivePrivilegedScriptMount[]> {
     const policy = this.options.scriptPolicy ?? loadPlatformScriptPolicy();
     const sdk = await loadPlatformSdk(this.options);

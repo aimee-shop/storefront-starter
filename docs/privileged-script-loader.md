@@ -1,6 +1,6 @@
 # Privileged remote storefront script loader
 
-Issue #21. Builds on signed build-time packages (#20); does not fork package
+Builds on signed build-time packages; does not fork package
 trust or signature machinery. Scripts use **SRI integrity** on immutable HTTPS
 URLs, not Ed25519 package digests.
 
@@ -72,5 +72,5 @@ fixtures keep this false).
 
 ## Related
 
-- `docs/signed-app-packages.md` -- package tier (#20)
+- `docs/signed-app-packages.md` -- package tier
 - requirements/workflows-app-platform-4-extension-surfaces.md section 4

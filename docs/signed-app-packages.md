@@ -47,8 +47,8 @@ APPS_DISABLE_PACKAGE_MOUNTS=1     # kill all package mounts
 APPS_DISABLED_MOUNT_IDS=id1,id2   # kill specific mounts
 ```
 
-`APPS_DISABLE_PACKAGE_MOUNTS` is a break-glass switch. When to flip it and how
-to restore: planning `runbooks/storefront-app-package-mounts.md`.
+`APPS_DISABLE_PACKAGE_MOUNTS` is a break-glass switch: set it and redeploy to
+turn mounts off, unset it and redeploy to restore them.
 
 Full per-install suspend via live active-mount projection needs `apps:read` and
 is a follow-up; next deploy always drops suspended mounts from the registry.
@@ -81,4 +81,4 @@ grant lands.
 - Host never passes API keys, admin tokens, or other installation configs
 - Suspend / kill-switch re-checked at runtime via `isMountableAtRuntime`
 - Telemetry is app/version/surface/mount only (no customer PII)
-- Remote script loader: see `docs/privileged-script-loader.md` (#21)
+- Remote script loader: see `docs/privileged-script-loader.md`

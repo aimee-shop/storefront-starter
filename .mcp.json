@@ -2,7 +2,7 @@
   "mcpServers": {
     "aimee": {
       "type": "http",
-      "url": "https://mcp-dev.aimee.shop/mcp"
+      "url": "https://mcp.aimee.shop/mcp"
     }
   }
 }

@@ -49,7 +49,7 @@ export default async function CheckoutConfirmationPage({
         .withCustomer(session.accessToken)
         .orders.get(trimmedOrder);
     } catch (error) {
-      // Soft-home for missing orders (issue #16). Surface real outages.
+      // Soft-home for missing orders. Surface real outages.
       if (error instanceof NotFoundError) {
         lookupFailed = true;
         order = null;
