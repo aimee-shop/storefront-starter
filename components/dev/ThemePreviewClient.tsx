@@ -115,11 +115,8 @@ export function ThemePreviewClient() {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  const brandName =
-    activePreset?.settings.branding?.storeName ?? 'Acme Store';
-  const brandTagline =
-    activePreset?.settings.branding?.tagline ??
-    'Quality products for modern living.';
+  const brandName = activePreset?.settings.branding?.storeName;
+  const brandTagline = activePreset?.settings.branding?.tagline;
   const colors = activePreset?.settings.colors;
 
   return (
@@ -187,12 +184,16 @@ export function ThemePreviewClient() {
         }}
       >
         <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-            {brandName}
-          </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg opacity-80">
-            {brandTagline}
-          </p>
+          {brandName && (
+            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
+              {brandName}
+            </h1>
+          )}
+          {brandTagline && (
+            <p className="mx-auto mt-6 max-w-2xl text-lg opacity-80">
+              {brandTagline}
+            </p>
+          )}
           <div className="mt-10 flex justify-center gap-4">
             <button
               className="rounded-[var(--radius,0.625rem)] px-8 py-3 text-sm font-semibold transition-colors"

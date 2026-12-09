@@ -40,10 +40,8 @@ interface FooterProps {
 }
 
 export function Footer({ branding }: FooterProps) {
-  const storeName = branding?.storeName || 'Acme Store';
-  const tagline =
-    branding?.tagline ||
-    'Quality products for modern living. Trusted by thousands of customers worldwide.';
+  const storeName = branding?.storeName;
+  const tagline = branding?.tagline;
   const socialLinks = branding?.socialLinks ?? {};
 
   const activeSocials = getSocialEntries(socialLinks);
@@ -54,8 +52,10 @@ export function Footer({ branding }: FooterProps) {
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand column */}
           <div>
-            <h3 className="text-lg font-semibold">{storeName}</h3>
-            <p className="mt-3 text-sm text-gray-300">{tagline}</p>
+            {storeName && (
+              <h3 className="text-lg font-semibold">{storeName}</h3>
+            )}
+            {tagline && <p className="mt-3 text-sm text-gray-300">{tagline}</p>}
             {activeSocials.length > 0 && (
               <div className="mt-4 flex gap-4">
                 {activeSocials.map(({ platform, url, icon: Icon }) => (
@@ -90,11 +90,15 @@ export function Footer({ branding }: FooterProps) {
           ))}
         </div>
 
-        <Separator className="my-8 bg-gray-600" />
+        {storeName && (
+          <>
+            <Separator className="my-8 bg-gray-600" />
 
-        <p className="text-center text-sm text-gray-400">
-          &copy; {new Date().getFullYear()} {storeName}. All rights reserved.
-        </p>
+            <p className="text-center text-sm text-gray-400">
+              &copy; {new Date().getFullYear()} {storeName}. All rights reserved.
+            </p>
+          </>
+        )}
       </div>
     </footer>
   );

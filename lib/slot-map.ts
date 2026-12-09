@@ -23,17 +23,13 @@ export type SlotPayload = (typeof SLOT_PAYLOADS)[number];
 
 export type CmsFallback =
   | { kind: 'none' }
-  | { kind: 'entry'; collection: string; slug: string }
-  | { kind: 'moduleByEntity'; entityType: 'product' };
+  | { kind: 'entry'; collection: string; slug: string };
 
 export type SlotDefinitionSeed = {
   slotId: string;
   surface: SlotSurface;
-  suppressible: boolean;
   contentClass: SlotContentClass;
   payload: SlotPayload;
-  /** Experience API template key; null when the slot has no generated card yet. */
-  experienceTemplate: string | null;
   cmsFallback: CmsFallback;
 };
 
@@ -41,82 +37,64 @@ export const SLOT_MAP = {
   'promo-bar': {
     slotId: 'promo-bar',
     surface: 'chrome',
-    suppressible: true,
     contentClass: 'chrome',
     payload: 'fields',
-    experienceTemplate: null,
     cmsFallback: { kind: 'entry', collection: 'promo-bar', slug: 'default' },
   },
   'homepage-hero': {
     slotId: 'homepage-hero',
     surface: 'homepage',
-    suppressible: false,
     contentClass: 'editorial',
     payload: 'blocks',
-    experienceTemplate: 'homepage_hero',
     cmsFallback: { kind: 'entry', collection: 'page', slug: 'homepage-hero' },
   },
   'homepage-featured': {
     slotId: 'homepage-featured',
     surface: 'homepage',
-    suppressible: true,
     contentClass: 'catalog',
     payload: 'none',
-    experienceTemplate: 'homepage_featured_products',
     cmsFallback: { kind: 'none' },
   },
   'homepage-values': {
     slotId: 'homepage-values',
     surface: 'homepage',
-    suppressible: true,
     contentClass: 'editorial',
     payload: 'none',
-    experienceTemplate: 'homepage_value_props',
     cmsFallback: { kind: 'none' },
   },
   'homepage-content': {
     slotId: 'homepage-content',
     surface: 'homepage',
-    suppressible: true,
     contentClass: 'editorial',
     payload: 'blocks',
-    experienceTemplate: 'homepage_content',
     cmsFallback: { kind: 'entry', collection: 'page', slug: 'homepage' },
   },
   'homepage-newsletter': {
     slotId: 'homepage-newsletter',
     surface: 'homepage',
-    suppressible: true,
     contentClass: 'editorial',
     payload: 'none',
-    experienceTemplate: null,
     cmsFallback: { kind: 'none' },
   },
   'pdp-content': {
     slotId: 'pdp-content',
     surface: 'pdp',
-    suppressible: true,
     contentClass: 'editorial',
-    payload: 'blocks',
-    experienceTemplate: 'pdp_content',
-    cmsFallback: { kind: 'moduleByEntity', entityType: 'product' },
+    payload: 'none',
+    cmsFallback: { kind: 'none' },
   },
   'pdp-cross-sell': {
     slotId: 'pdp-cross-sell',
     surface: 'pdp',
-    suppressible: true,
     contentClass: 'catalog',
     payload: 'none',
-    experienceTemplate: 'pdp_cross_sell',
     cmsFallback: { kind: 'none' },
   },
   'pdp-reviews': {
     slotId: 'pdp-reviews',
     surface: 'pdp',
-    suppressible: true,
     contentClass: 'ugc',
     payload: 'none',
-    experienceTemplate: 'pdp_reviews',
     cmsFallback: { kind: 'none' },
   },
 } as const satisfies Record<string, SlotDefinitionSeed>;

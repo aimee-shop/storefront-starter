@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { NotFoundError } from '@aimee.shop/sdk';
-import type { Order } from '@aimee.shop/sdk';
+import type { StorefrontOrder } from '@aimee.shop/sdk';
 import { GuestOrderConfirmation } from '@/components/checkout/GuestOrderConfirmation';
 import { getCustomerSessionWithToken } from '@/lib/customer-session';
 import { sdk } from '@/lib/sdk';
@@ -40,7 +40,7 @@ export default async function CheckoutConfirmationPage({
     return <GuestOrderConfirmation orderParam={trimmedOrder} />;
   }
 
-  let order: Order | null = null;
+  let order: StorefrontOrder | null = null;
   let lookupFailed = false;
 
   if (trimmedOrder) {
@@ -76,11 +76,7 @@ export default async function CheckoutConfirmationPage({
   const displayNumber = order.orderNumber ?? trimmedOrder!;
   const currency = order.currency ?? 'USD';
   const shipping = order.shippingAddress;
-  const estimated =
-    order.estimatedDeliveryDate ??
-    (typeof order.metadata?.estimatedDelivery === 'string'
-      ? order.metadata.estimatedDelivery
-      : undefined);
+  const estimated = order.estimatedDeliveryDate;
 
   return (
     <div className="py-10 sm:py-12 lg:py-16">

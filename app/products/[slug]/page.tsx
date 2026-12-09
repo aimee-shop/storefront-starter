@@ -5,21 +5,20 @@ import { NotFoundError } from '@aimee.shop/sdk';
 import { sdk } from '@/lib/sdk';
 import { formatListedPrice, formatPrice, priceRangeSpans } from '@/lib/format';
 import { ProductDetailImages } from '@/components/products/ProductDetailImages';
-import { ProductAttachedModules } from '@/components/products/ProductAttachedModules';
 import { ProductReviews } from '@/components/products/ProductReviews';
 import { AddToCartButton } from '@/components/products/AddToCartButton';
 import { loadProductReviews } from '@/lib/load-product-reviews';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { loadProductModules } from '@/lib/load-product-modules';
-import { groupByPlacement } from '@/lib/product-modules';
 import {
   getAvailabilityState,
   isProductSellable,
   type AvailabilityState,
 } from '@/lib/product-availability';
 import { toProductDetail } from '@/lib/catalog-view';
+import { ProductDescription } from '@/components/products/ProductDescription';
+import { htmlToText } from '@/lib/html-to-text';
 
 const AVAILABILITY_DOT: Record<Exclude<AvailabilityState, 'unknown'>, string> = {
   'in-stock': 'bg-green-500',
@@ -54,7 +53,9 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     const product = await sdk.products.getBySlug(slug);
     return {
       title: product.name,
-      description: product.metaDescription ?? product.description ?? `Shop ${product.name}.`,
+      description:
+        product.metaDescription ??
+        (htmlToText(product.description ?? '') || `Shop ${product.name}.`),
       alternates: { canonical: `/products/${slug}` },
     };
   } catch {
@@ -93,8 +94,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     ? Math.round(((compareAtPrice - price) / compareAtPrice) * 100)
     : null;
   // Catalog include is the only stock read the storefront key may make.
-  const [moduleItems, variants, reviews] = await Promise.all([
-    loadProductModules(product.id),
+  const [variants, reviews] = await Promise.all([
     sdk.variants
       .listByProduct(product.id, { include: ['inventory'] })
       .catch((error: unknown) => {
@@ -103,7 +103,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       }),
     loadProductReviews(product.id),
   ]);
-  const modules = groupByPlacement(moduleItems);
   const variant = variants[0] ?? product.variants[0];
   const availabilityInput = {
     isAvailable: product.isAvailable,
@@ -145,12 +144,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             <li className="truncate font-medium text-foreground">{product.name}</li>
           </ol>
         </nav>
-
-        <ProductAttachedModules
-          items={modules.top}
-          placement="top"
-          className="mb-8 space-y-8"
-        />
 
         {/* Product layout: two columns on desktop */}
         <div className="lg:grid lg:grid-cols-2 lg:gap-16">
@@ -195,9 +188,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
             {/* Short description */}
             {product.description && (
-              <p className="mt-4 leading-relaxed text-muted-foreground">
-                {product.description}
-              </p>
+              <div className="mt-4 leading-relaxed text-muted-foreground">
+                <ProductDescription html={product.description} />
+              </div>
             )}
 
             <Separator className="my-6" />
@@ -219,12 +212,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 </span>
               </div>
             )}
-
-            <ProductAttachedModules
-              items={modules.sidebar}
-              placement="sidebar"
-              className="mt-8 space-y-8"
-            />
           </div>
         </div>
 
@@ -239,7 +226,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             <TabsContent value="description" className="mt-6">
               {product.description ? (
                 <div className="max-w-3xl leading-relaxed text-muted-foreground">
-                  <p>{product.description}</p>
+                  <ProductDescription html={product.description} />
                 </div>
               ) : (
                 <p className="text-muted-foreground">No description available.</p>
@@ -278,12 +265,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             )}
           </Tabs>
         </div>
-
-        <ProductAttachedModules
-          items={modules.bottom}
-          placement="bottom"
-          className="mt-16 space-y-8"
-        />
       </div>
     </div>
   );

@@ -8,13 +8,6 @@ type PromoBarFields = {
   linkHref?: string;
 };
 
-/** Static fallback when CMS promo-bar/default is missing (deploy-order free). */
-const FALLBACK: PromoBarFields = {
-  message: 'Free shipping on orders over $50',
-  linkLabel: 'Shop now',
-  linkHref: '/products',
-};
-
 /** CMS-controlled href: only relative paths and https URLs. */
 function isSafeHref(href: string): boolean {
   return href.startsWith('/') || href.startsWith('https://');
@@ -44,19 +37,12 @@ function parsePromoFields(
 }
 
 /**
- * Load promo-bar fields. Miss/outage -> FALLBACK. Suppress or a successful
- * CMS entry with empty message -> null (bar hidden). Cached on tag `cms`
- * so a missing entry does not hit the Core API on every layout render.
+ * Load promo-bar fields; null when there is nothing to show. Cached on tag
+ * `cms` so a missing entry does not hit the Core API on every layout render.
  */
 async function loadPromoFields(): Promise<PromoBarFields | null> {
   const resolved = await resolveSlot('promo-bar');
-  if (resolved?.source === 'suppress') {
-    return null;
-  }
-  if (resolved?.source === 'cms' && resolved.payload.kind === 'entry') {
-    return parsePromoFields(resolved.payload.entry.fields);
-  }
-  return FALLBACK;
+  return resolved ? parsePromoFields(resolved.payload.entry.fields) : null;
 }
 
 const getPromoFields = unstable_cache(loadPromoFields, ['promo-bar', 'default'], {
@@ -66,10 +52,8 @@ const getPromoFields = unstable_cache(loadPromoFields, ['promo-bar', 'default'],
 
 /**
  * Slim promo strip above the header. Reads CMS collection `promo-bar`
- * entry `default` (fields: message, linkLabel?, linkHref?). Any error
- * or missing entry renders the static fallback -- safe even before the
- * collection exists. Explicitly empty
- * CMS message hides the bar.
+ * entry `default` (fields: message, linkLabel?, linkHref?). A missing or
+ * unpublished entry, or an empty message, renders nothing.
  */
 export async function PromoBar() {
   const fields = await getPromoFields();

@@ -1,8 +1,8 @@
-# CLAUDE.md - Acme Store Storefront
+# CLAUDE.md - Aimee Storefront
 
-This is the Acme Store e-commerce storefront, built on the Aimee platform from the
-storefront-starter template. ("Acme Store" is placeholder branding -- replace it
-with your own store name.)
+This is an e-commerce storefront built on the Aimee platform from the
+storefront-starter template. The store name and tagline come from the platform;
+the template ships no placeholder name.
 
 ## Working rules
 
@@ -28,7 +28,7 @@ A customer-facing Next.js storefront built on Aimee:
 - Cart and checkout (customer-authenticated)
 - Customer accounts
 
-Default branding is "Acme Store" -- replace it with your own brand.
+Set your brand (store name, tagline, logo) in the Aimee admin.
 
 ---
 

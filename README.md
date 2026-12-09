@@ -1,8 +1,8 @@
 # storefront-starter
 
 A customer-facing Next.js storefront starter built on the Aimee platform.
-Copy it, point it at your store, and replace the "Acme Store" placeholder
-branding with your own.
+Copy it, point it at your store, and set your store name and branding in the
+Aimee admin.
 
 What you get:
 

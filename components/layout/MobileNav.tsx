@@ -16,7 +16,7 @@ interface MobileNavProps {
 
 export function MobileNav({
   links,
-  storeName = 'Acme Store',
+  storeName,
   markets = [],
 }: MobileNavProps) {
   const [open, setOpen] = useState(false);
@@ -29,7 +29,9 @@ export function MobileNav({
       </SheetTrigger>
       <SheetContent side="left" className="w-72">
         <SheetHeader>
-          <SheetTitle className="text-left">{storeName}</SheetTitle>
+          <SheetTitle className={storeName ? 'text-left' : 'sr-only'}>
+            {storeName || 'Menu'}
+          </SheetTitle>
         </SheetHeader>
         <Separator className="my-4" />
         <nav className="flex flex-col gap-1">

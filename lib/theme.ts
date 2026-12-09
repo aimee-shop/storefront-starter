@@ -69,12 +69,9 @@ const DEFAULT_LAYOUT: Required<ThemeLayout> = {
   maxWidth: '80rem',
 };
 
-export const FALLBACK_STORE_NAME = 'Acme Store';
-
 const DEFAULT_BRANDING: StorefrontTheme['branding'] = {
-  storeName: FALLBACK_STORE_NAME,
-  tagline:
-    'Quality products for modern living. Trusted by thousands of customers worldwide.',
+  storeName: '',
+  tagline: '',
   // Demo lockup shipped with the starter (public/brand/); merchants override
   // via themeSettings.branding.logoUrl.
   logoUrl: '/brand/aimee-logo-horizontal-onlight.svg',

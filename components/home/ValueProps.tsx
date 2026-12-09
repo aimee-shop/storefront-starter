@@ -1,11 +1,6 @@
-import { Truck, Shield, RotateCcw, Headphones } from 'lucide-react';
+import { Shield, RotateCcw, Headphones } from 'lucide-react';
 
 const values = [
-  {
-    icon: Truck,
-    title: 'Free Shipping',
-    description: 'Free shipping on orders over $50. Fast, reliable delivery.',
-  },
   {
     icon: Shield,
     title: 'Warranty',
@@ -27,7 +22,7 @@ export function ValueProps() {
   return (
     <section className="border-y bg-muted/50 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {values.map((value) => (
             <div key={value.title} className="text-center">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-primary)]/10">

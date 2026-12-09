@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { NotFoundError } from '@aimee.shop/sdk';
-import type { Order, OrderTimelineEvent } from '@aimee.shop/sdk';
+import type { OrderTimelineEvent, StorefrontOrder } from '@aimee.shop/sdk';
 import { getCustomerSessionWithToken } from '@/lib/customer-session';
 import { sdk } from '@/lib/sdk';
 import { OrderStatusBadge } from '@/components/account/OrderStatusBadge';
@@ -29,7 +29,7 @@ export default async function OrderDetailPage({
 
   const scoped = sdk.storefront.withCustomer(session.accessToken);
 
-  let order: Order;
+  let order: StorefrontOrder;
   try {
     order = await scoped.orders.get(orderNumber);
   } catch (error) {

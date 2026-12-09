@@ -55,7 +55,6 @@ function makeItem(overrides: Partial<CartItem> & Pick<CartItem, 'id' | 'quantity
     unitPrice: '1000',
     subtotal: '1000',
     requiresShipping: true,
-    taxable: true,
     ...overrides,
   };
 }

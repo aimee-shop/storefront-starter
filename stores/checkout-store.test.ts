@@ -78,6 +78,8 @@ function makeTotals(overrides: Partial<TotalsBreakdown> = {}): TotalsBreakdown {
     discountTotal: '0',
     taxTotal: '160',
     shippingTotal: '500',
+    shippingDiscountTotal: '0',
+    discountedShippingTotal: '500',
     total: '2660',
     currency: 'USD',
     lineItems: [],

@@ -1,7 +1,7 @@
 import { getCachedPublicContent } from '@/lib/cms-content';
 import { fetchBlockProducts } from '@/lib/block-products';
 import { StorefrontBlockRenderer } from '@/components/blocks/BlockPage';
-import { toBlocks } from '@/lib/product-modules';
+import { toBlocks } from '@/lib/to-blocks';
 
 interface CmsPageProps {
   collection: string;

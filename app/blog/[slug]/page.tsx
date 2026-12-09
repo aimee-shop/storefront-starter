@@ -9,7 +9,7 @@ import { fetchBlockProducts } from '@/lib/block-products';
 import { StorefrontBlockRenderer } from '@/components/blocks/BlockPage';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { toBlocks } from '@/lib/product-modules';
+import { toBlocks } from '@/lib/to-blocks';
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;

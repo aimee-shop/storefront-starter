@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { unstable_cache } from 'next/cache';
-import type { PublicContentEntry, PublicModulesResponse } from '@aimee.shop/sdk';
+import type { PublicContentEntry } from '@aimee.shop/sdk';
 import { sdk } from './sdk';
 
 /**
@@ -20,20 +20,5 @@ export const getCachedPublicContent = unstable_cache(
   // Forever until the cache webhook expires tag `cms`. A numeric
   // `revalidate` stamps x-nextjs-stale-time and Vercel keeps serving STALE
   // HTML after publish.
-  { revalidate: false, tags: ['cms'] },
-);
-
-/**
- * Tagged public modules-by-entity fetch (pdp-content slot). Same cms tag
- * as entries so POST /api/revalidate drops module HTML with the rest.
- */
-export const getCachedModulesByEntity = unstable_cache(
-  async (
-    entityType: string,
-    entityId: string,
-  ): Promise<PublicModulesResponse> => {
-    return sdk.cms.public.getModulesByEntity({ entityType, entityId });
-  },
-  ['cms-public-modules'],
   { revalidate: false, tags: ['cms'] },
 );

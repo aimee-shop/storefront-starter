@@ -24,14 +24,6 @@ describe('SLOT_MAP', () => {
     expect(new Set(SLOT_IDS).size).toBe(9);
   });
 
-  it('keeps homepage-hero structural (not suppressible)', () => {
-    expect(SLOT_MAP['homepage-hero'].suppressible).toBe(false);
-    for (const id of SLOT_IDS) {
-      if (id === 'homepage-hero') continue;
-      expect(SLOT_MAP[id].suppressible).toBe(true);
-    }
-  });
-
   it('matches live CMS fetches for entry-backed slots', () => {
     expect(slotEntrySource('promo-bar')).toEqual({
       collection: 'promo-bar',
@@ -48,19 +40,12 @@ describe('SLOT_MAP', () => {
     });
   });
 
-  it('describes pdp-content as product module attachments', () => {
-    expect(SLOT_MAP['pdp-content'].cmsFallback).toEqual({
-      kind: 'moduleByEntity',
-      entityType: 'product',
-    });
-    expect(() => slotEntrySource('pdp-content')).toThrow(/no entry CMS fallback/);
-  });
-
   it('skips CMS for catalog and template-only slots', () => {
     const noneIds: SlotId[] = [
       'homepage-featured',
       'homepage-values',
       'homepage-newsletter',
+      'pdp-content',
       'pdp-cross-sell',
       'pdp-reviews',
     ];

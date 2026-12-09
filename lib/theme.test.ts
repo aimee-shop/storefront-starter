@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FALLBACK_STORE_NAME, buildThemeCssOverrides, getFontUrl, resolveTheme } from './theme';
+import { buildThemeCssOverrides, getFontUrl, resolveTheme } from './theme';
 
 describe('buildThemeCssOverrides', () => {
   it('emits locked gradient tokens for valid linear/radial/conic values', () => {
@@ -231,7 +231,7 @@ describe('getFontUrl', () => {
 describe('resolveTheme', () => {
   it('returns the default theme when settings are missing', () => {
     const theme = resolveTheme(null);
-    expect(theme.branding.storeName).toBe(FALLBACK_STORE_NAME);
+    expect(theme.branding.storeName).toBe('');
     expect(theme.colors.primary).toBe('#0066F7');
     expect(theme.fontUrl).toBeNull();
     expect(theme.cssOverrides).toBe('');
@@ -281,7 +281,7 @@ describe('resolveTheme', () => {
     });
     expect(fallback.typography.fontFamily).toBe('Geist');
     expect(fallback.layout.maxWidth).toBe('80rem');
-    expect(fallback.branding.storeName).toBe(FALLBACK_STORE_NAME);
+    expect(fallback.branding.storeName).toBe('');
     expect(fallback.branding.socialLinks).toEqual({});
     expect(fallback.fontUrl).toBeNull();
   });

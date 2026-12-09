@@ -32,11 +32,11 @@ export async function generateMetadata(): Promise<Metadata> {
     // has no metadata export of its own).
     metadataBase: new URL(config.siteUrl),
     alternates: { canonical: '/' },
-    title: {
-      template: `%s | ${storeName}`,
-      default: storeName,
-    },
-    description: tagline,
+    // No store name or tagline: pages keep their own title, no description.
+    ...(storeName && {
+      title: { template: `%s | ${storeName}`, default: storeName },
+    }),
+    ...(tagline && { description: tagline }),
     ...(ogImage && { openGraph: { images: [ogImage] } }),
     // Default icon/favicon live under app/ (file conventions). Theme branding
     // may override with an absolute faviconUrl when the merchant sets one.

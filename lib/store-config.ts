@@ -6,7 +6,6 @@ import type { ThemeSettings } from '@aimee.shop/sdk';
 import { sdk } from './sdk';
 import { config } from './config';
 import {
-  FALLBACK_STORE_NAME,
   resolveTheme,
   type StorefrontTheme,
 } from './theme';
@@ -28,7 +27,7 @@ export interface StoreConfig {
 }
 
 const FALLBACK_STORE_CONFIG: StoreConfig = {
-  storeName: FALLBACK_STORE_NAME,
+  storeName: '',
   theme: {},
   guestCheckout: true,
 };
@@ -58,11 +57,10 @@ async function loadStoreConfig(storeId: string): Promise<StoreConfig> {
       : true;
 
   // Store name resolution chain per the theming spec:
-  // themeSettings.branding.storeName -> store.name -> 'Acme Store'
+  // themeSettings.branding.storeName -> store.name -> none
   const storeName =
-    theme.branding?.storeName ??
-    (storeResult.status === 'fulfilled' ? storeResult.value.name : undefined) ??
-    FALLBACK_STORE_NAME;
+    theme.branding?.storeName ||
+    (storeResult.status === 'fulfilled' ? storeResult.value.name : '');
 
   return { storeName, theme, guestCheckout };
 }

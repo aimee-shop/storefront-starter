@@ -3,14 +3,12 @@ import { fetchBlockProducts } from '@/lib/block-products';
 import { resolveSlot } from '@/lib/resolve-slot';
 import { StorefrontBlockRenderer } from '@/components/blocks/BlockPage';
 import type { Block } from '@aimee.shop/blocks';
-import { toBlocks } from '@/lib/product-modules';
+import { toBlocks } from '@/lib/to-blocks';
 
 export async function HeroBanner() {
   const resolved = await resolveSlot('homepage-hero');
   let cmsBlocks: Block[] | null = null;
-  if (resolved?.source === 'experience') {
-    cmsBlocks = resolved.blocks;
-  } else if (resolved?.source === 'cms' && resolved.payload.kind === 'entry') {
+  if (resolved?.source === 'cms' && resolved.payload.kind === 'entry') {
     cmsBlocks = toBlocks(resolved.payload.entry.blocks);
   }
 

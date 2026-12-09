@@ -17,6 +17,9 @@ function inventory(
     status,
     locationCount: 1,
     hasLowStockLocation: false,
+    isAvailable: totalAvailable > 0,
+    isAvailableDerived: true,
+    isSellable: totalAvailable > 0 || status === 'backorder',
   };
 }
 

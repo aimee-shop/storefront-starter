@@ -21,7 +21,7 @@ interface HeaderProps {
 }
 
 export function Header({
-  storeName = 'Acme Store',
+  storeName,
   logoUrl,
   logoAlt,
   markets = [],
@@ -38,7 +38,7 @@ export function Header({
             {logoUrl ? (
               <Image
                 src={logoUrl}
-                alt={logoAlt || storeName}
+                alt={logoAlt || storeName || ''}
                 width={isDemoLogo ? 133 : 120}
                 height={isDemoLogo ? 48 : 32}
                 className={isDemoLogo ? 'h-12 w-auto' : 'h-8 w-auto'}

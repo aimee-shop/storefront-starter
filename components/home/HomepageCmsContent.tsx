@@ -2,18 +2,12 @@ import { fetchBlockProducts } from '@/lib/block-products';
 import { resolveSlot } from '@/lib/resolve-slot';
 import { StorefrontBlockRenderer } from '@/components/blocks/BlockPage';
 import type { Block } from '@aimee.shop/blocks';
-import { toBlocks } from '@/lib/product-modules';
+import { toBlocks } from '@/lib/to-blocks';
 
 export async function HomepageCmsContent() {
   const resolved = await resolveSlot('homepage-content');
-  if (resolved?.source === 'suppress') {
-    return null;
-  }
-
   let blocks: Block[] | null = null;
-  if (resolved?.source === 'experience') {
-    blocks = resolved.blocks;
-  } else if (resolved?.source === 'cms' && resolved.payload.kind === 'entry') {
+  if (resolved?.source === 'cms' && resolved.payload.kind === 'entry') {
     blocks = toBlocks(resolved.payload.entry.blocks);
   }
 

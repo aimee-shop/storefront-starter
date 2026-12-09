@@ -143,7 +143,10 @@ function readInventory(value: unknown): VariantInventory | undefined {
     totalAvailable === undefined ||
     totalReserved === undefined ||
     totalIncoming === undefined ||
-    locationCount === undefined
+    locationCount === undefined ||
+    typeof value.isAvailable !== 'boolean' ||
+    typeof value.isAvailableDerived !== 'boolean' ||
+    typeof value.isSellable !== 'boolean'
   ) {
     return undefined;
   }
@@ -155,6 +158,9 @@ function readInventory(value: unknown): VariantInventory | undefined {
     status,
     locationCount,
     hasLowStockLocation: value.hasLowStockLocation === true,
+    isAvailable: value.isAvailable,
+    isAvailableDerived: value.isAvailableDerived,
+    isSellable: value.isSellable,
   };
   return summary;
 }

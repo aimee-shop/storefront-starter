@@ -33,7 +33,6 @@ interface MockState {
     subtotal: string;
     storeId: string;
     requiresShipping: boolean;
-    taxable: boolean;
   }>;
   cartId: string | null;
   /** Mirrors store features.checkout.guestCheckout (default true). */
@@ -368,6 +367,10 @@ export function createMockApiHandler() {
               totalIncoming: 0,
               status: 'in_stock',
               locationCount: 1,
+              hasLowStockLocation: false,
+              isAvailable: true,
+              isAvailableDerived: true,
+              isSellable: true,
             },
           },
         ]);
@@ -540,7 +543,6 @@ export function createMockApiHandler() {
             subtotal: String(2000 * qty),
             storeId: FIXTURE.storeId,
             requiresShipping: true,
-            taxable: true,
           },
         ];
         sendJson(res, 200, cartPayload());
