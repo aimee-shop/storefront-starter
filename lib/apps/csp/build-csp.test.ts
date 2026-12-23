@@ -35,6 +35,16 @@ describe('buildStorefrontCsp', () => {
     expect(csp).toContain('https://api.example.com');
   });
 
+  it('[ABLK-04] block preview allows only the admin origins as ancestors and no form posts', () => {
+    const csp = buildStorefrontCsp({
+      ...base,
+      frameAncestors: ['https://admin.example.com'],
+      formAction: ["'none'"],
+    });
+    expect(csp).toContain('frame-ancestors https://admin.example.com;');
+    expect(csp).toContain("form-action 'none'");
+  });
+
   it('img-src has no open https: wildcard and includes declared hosts', () => {
     const csp = buildStorefrontCsp(base);
     const img = csp.split('; ').find((d) => d.startsWith('img-src'));

@@ -1,6 +1,5 @@
 import { getCachedPublicContent } from '@/lib/cms-content';
-import { fetchBlockProducts } from '@/lib/block-products';
-import { StorefrontBlockRenderer } from '@/components/blocks/BlockPage';
+import { CmsBlocks } from '@/components/cms/CmsBlocks';
 import { toBlocks } from '@/lib/to-blocks';
 
 interface CmsPageProps {
@@ -22,11 +21,9 @@ export async function CmsPage({ collection, slug, title, subtitle, children }: C
     // missing content or outage renders the "Content coming soon" state.
   }
 
-  const products = blocks?.length ? await fetchBlockProducts(blocks) : undefined;
-
   return (
     <div className="py-16 sm:py-20 lg:py-24">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-storefront px-4 sm:px-6 lg:px-8">
         <div className="mb-12 text-center">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
           {subtitle && (
@@ -37,7 +34,7 @@ export async function CmsPage({ collection, slug, title, subtitle, children }: C
         </div>
 
         {blocks?.length ? (
-          <StorefrontBlockRenderer blocks={blocks} products={products} />
+          <CmsBlocks blocks={blocks} />
         ) : (
           <div className="mx-auto max-w-md rounded-2xl bg-muted/50 px-8 py-16 text-center">
             <svg

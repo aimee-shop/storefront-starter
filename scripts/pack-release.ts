@@ -47,6 +47,7 @@ const PREFIX_EXCLUDE = [
   '.worktrees/',
   'dist/',
   '.claude/',
+  '.aimee/',
 ];
 
 const SECRET_KEY =
@@ -96,6 +97,10 @@ export function scanForSecrets(relativePath: string, content: string): string[] 
   if (base === '.env' || base === '.env.local' || /\.env\..*\.local$/.test(base)) {
     hits.push(`${p}: env file must not ship in the public archive`);
   }
+  const runtime = /^(app|components|lib|stores|public)\//.test(p) && !/\.(test|spec)\./.test(p);
+  if (runtime && /\b[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\b/i.test(content)) {
+    hits.push(`${p}: hardcoded UUID in public storefront runtime`);
+  }
   if (SECRET_KEY.test(content)) {
     hits.push(`${p}: looks like a live sk_/pk_ key`);
   }
@@ -144,8 +149,15 @@ function copyTrackedFiles(repoRoot: string, stagingDir: string, files: string[])
 
 function scanStaging(stagingDir: string, files: string[]): string[] {
   const hits: string[] = [];
+  const pattern = process.env.PACK_FORBIDDEN_PATTERN;
+  const forbidden = pattern ? new RegExp(pattern, 'i') : undefined;
   for (const file of files) {
     const buf = readFileSync(join(stagingDir, file));
+    // Private CI supplies customer and integration signatures. Keep the
+    // signatures themselves out of the template, including the tests.
+    if (forbidden && (forbidden.test(file) || forbidden.test(buf.toString('latin1')))) {
+      hits.push(`${file}: private merchant reference`);
+    }
     if (buf.includes(0)) continue;
     hits.push(...scanForSecrets(file, buf.toString('utf8')));
   }

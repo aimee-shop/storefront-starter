@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { submitContactAction } from '@/app/contact/actions';
+import { submitContactAction } from '@/app/(storefront)/contact/actions';
 
 export function ContactForm() {
   const [submitted, setSubmitted] = useState(false);

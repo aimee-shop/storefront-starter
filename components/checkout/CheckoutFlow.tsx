@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { StorefrontAddress } from '@aimee.shop/sdk';
-import type { SavedPaymentMethod } from '@/app/account/payment-methods/types';
+import type { SavedPaymentMethod } from '@/app/(storefront)/account/payment-methods/types';
 import { useCartStore } from '@/stores/cart-store';
 import { useCheckoutStore } from '@/stores/checkout-store';
 import { CheckoutSteps } from '@/components/checkout/CheckoutSteps';
@@ -65,6 +65,7 @@ export function CheckoutFlow({
   const isLoading = useCheckoutStore((s) => s.isLoading);
   const storeError = useCheckoutStore((s) => s.error);
   const createFromCart = useCheckoutStore((s) => s.createFromCart);
+  const refreshSession = useCheckoutStore((s) => s.refreshSession);
   const resetCheckout = useCheckoutStore((s) => s.reset);
 
   const [createFailed, setCreateFailed] = useState(false);
@@ -76,6 +77,14 @@ export function CheckoutFlow({
 
   const items = cart?.items ?? [];
   const isEmpty = !cartId || items.length === 0;
+  const cartShips = items.some((item) => item.requiresShipping);
+  const requiresShipping = session ? session.requiresShipping : cartShips;
+  // The shopper edited the cart mid-checkout and the session was priced before.
+  const sessionOutdated =
+    !isEmpty &&
+    session?.status === 'open' &&
+    session.cartId === cartId &&
+    session.requiresShipping !== cartShips;
 
   // Redirect empty carts once the cart store has rehydrated.
   // Skip while completion is set: post-pay flow clears the cart then
@@ -124,18 +133,22 @@ export function CheckoutFlow({
     resetCheckout,
   ]);
 
+  useEffect(() => {
+    if (sessionOutdated) void refreshSession();
+  }, [sessionOutdated, refreshSession]);
+
   // Move focus when the workflow advances between steps.
   useEffect(() => {
     const prev = prevWorkflowState.current;
     prevWorkflowState.current = session?.workflowState;
-    if (
-      prev &&
-      (prev === 'cart_review' || prev === 'address_collection') &&
-      session?.workflowState === 'shipping_selection'
-    ) {
+    const fromAddress = prev === 'cart_review' || prev === 'address_collection';
+    if (fromAddress && session?.workflowState === 'shipping_selection') {
       shippingHeadingRef.current?.focus();
     }
-    if (prev === 'shipping_selection' && session?.workflowState === 'payment_setup') {
+    if (
+      (fromAddress || prev === 'shipping_selection') &&
+      session?.workflowState === 'payment_setup'
+    ) {
       paymentHeadingRef.current?.focus();
     }
   }, [session?.workflowState]);
@@ -194,7 +207,10 @@ export function CheckoutFlow({
         <h1 className="text-2xl font-bold tracking-tight">Checkout</h1>
 
         <div className="mt-6">
-          <CheckoutSteps workflowState={workflowState} />
+          <CheckoutSteps
+            workflowState={workflowState}
+            requiresShipping={requiresShipping}
+          />
         </div>
 
         {sessionExpired && (
@@ -248,14 +264,21 @@ export function CheckoutFlow({
         {session && showAddressForm && (
           <section className="mt-8" aria-labelledby="checkout-address-heading">
             <h2 id="checkout-address-heading" className="text-lg font-semibold">
-              Contact and shipping
+              {requiresShipping ? 'Contact and shipping' : 'Contact and billing'}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Enter your email and where we should ship your order.
+              {requiresShipping
+                ? 'Enter your email and where we should ship your order.'
+                : 'Enter your email and billing address.'}
             </p>
             <div className="mt-6 rounded-lg border p-4 sm:p-6">
               <ShippingAddressForm
-                initialAddress={session.shippingAddress}
+                billingOnly={!requiresShipping}
+                initialAddress={
+                  requiresShipping
+                    ? session.shippingAddress
+                    : session.billingAddress
+                }
                 savedAddresses={savedAddresses}
                 customerEmail={customerEmail}
               />
@@ -305,7 +328,7 @@ export function CheckoutFlow({
           <CheckoutOrderSummary
             totals={totals}
             session={session}
-            shippingSelected={!!session?.shippingRateId || !!totals}
+            shippingSelected={!!session?.shippingRateId}
           />
         )}
       </div>

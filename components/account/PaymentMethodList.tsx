@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { SavedPaymentMethod } from '@/app/account/payment-methods/types';
+import type { SavedPaymentMethod } from '@/app/(storefront)/account/payment-methods/types';
 import { AddCardDialog } from '@/components/account/AddCardDialog';
 import { PaymentMethodCard } from '@/components/account/PaymentMethodCard';
 import { Button } from '@/components/ui/button';

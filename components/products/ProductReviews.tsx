@@ -8,7 +8,7 @@ import {
   getReviewSessionAction,
   loadProductReviewsAction,
   submitProductReviewAction,
-} from '@/app/products/[slug]/review-actions';
+} from '@/app/(storefront)/products/[slug]/review-actions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';

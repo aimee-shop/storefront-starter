@@ -32,6 +32,10 @@ export interface StorefrontCspOptions {
   connectExtra?: string[];
   /** Extra img-src origins (core API, image CDNs). */
   imgExtra?: string[];
+  /** frame-ancestors sources; default 'self'. The block preview lists admin origins. */
+  frameAncestors?: string[];
+  /** form-action sources; default 'self'. The block preview uses 'none'. */
+  formAction?: string[];
 }
 
 function cleanOrigins(origins: string[]): string[] {
@@ -71,7 +75,7 @@ export function buildStorefrontCsp(options: StorefrontCspOptions): string {
     "frame-src 'self' https://js.stripe.com https://hooks.stripe.com",
     "object-src 'none'",
     "base-uri 'self'",
-    "frame-ancestors 'self'",
-    "form-action 'self'",
+    `frame-ancestors ${(options.frameAncestors ?? ["'self'"]).join(' ')}`,
+    `form-action ${(options.formAction ?? ["'self'"]).join(' ')}`,
   ].join('; ');
 }

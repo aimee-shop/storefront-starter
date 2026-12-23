@@ -1,6 +1,5 @@
-import { fetchBlockProducts } from '@/lib/block-products';
 import { resolveSlot } from '@/lib/resolve-slot';
-import { StorefrontBlockRenderer } from '@/components/blocks/BlockPage';
+import { CmsBlocks } from '@/components/cms/CmsBlocks';
 import type { Block } from '@aimee.shop/blocks';
 import { toBlocks } from '@/lib/to-blocks';
 
@@ -15,12 +14,10 @@ export async function HomepageCmsContent() {
     return null;
   }
 
-  const products = await fetchBlockProducts(blocks);
-
   return (
     <section className="py-16 sm:py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <StorefrontBlockRenderer blocks={blocks} products={products} />
+      <div className="mx-auto max-w-storefront px-4 sm:px-6 lg:px-8">
+        <CmsBlocks blocks={blocks} />
       </div>
     </section>
   );

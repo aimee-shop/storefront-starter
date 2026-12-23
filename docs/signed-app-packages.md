@@ -71,9 +71,16 @@ APPS_MOUNT_SOURCE=sdk \
   npm run apps:verify
 ```
 
-Uses `@aimee.shop/sdk-platform` (optional). Storefront (Default) RBAC currently
-lacks `apps:read`; use a dedicated build credential or fixture mode until that
-grant lands.
+This mode requires the optional, restricted SDK. If you have registry access,
+install the matching release without adding it to the public template's dependencies:
+
+```bash
+sdk_version=$(node -p 'require("./package.json").dependencies["@aimee.shop/sdk"]')
+npm install --no-save --package-lock=false "@aimee.shop/sdk-platform@$sdk_version"
+```
+
+Storefront (Default) RBAC currently lacks `apps:read`; use a dedicated build
+credential or fixture mode until that grant lands.
 
 ## Security rules
 

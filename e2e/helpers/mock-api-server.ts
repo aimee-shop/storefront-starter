@@ -12,6 +12,7 @@
 
 import http from 'http';
 import { URL } from 'url';
+import type { MergedSettings, PublicNavNode } from '@aimee.shop/sdk';
 import { FIXTURE } from '../fixtures/ids';
 
 const now = '2026-07-01T00:00:00.000Z';
@@ -37,6 +38,10 @@ interface MockState {
   cartId: string | null;
   /** Mirrors store features.checkout.guestCheckout (default true). */
   guestCheckout: boolean;
+  headerSection?: MergedSettings['headerSection'];
+  headerSectionUnavailable?: boolean;
+  headerMenu?: PublicNavNode[];
+  themeSettings?: MergedSettings['themeSettings'];
   checkout: {
     id: string;
     cartId: string;
@@ -140,6 +145,7 @@ function checkoutSession() {
     workflowState: c.workflowState,
     revision: 1,
     useShippingAsBilling: true,
+    requiresShipping: true,
     subtotal: String(subtotal),
     discountTotal: '0',
     taxTotal: String(tax),
@@ -309,17 +315,43 @@ export function createMockApiHandler() {
     }
 
     // Test-only: reset cart/checkout state between smoke cases / retries.
-    // Optional body: { guestCheckout?: boolean } to set store feature flag.
+    // Optionally override merged-config fixtures for the test.
     if (method === 'POST' && path === '/__e2e/reset') {
-      const body = (await readBody(req)) as { guestCheckout?: boolean } | undefined;
+      const body = (await readBody(req)) as
+        Pick<Partial<MockState>, 'guestCheckout' | 'headerSection' | 'headerSectionUnavailable' | 'headerMenu' | 'themeSettings'> | undefined;
       resetMockState();
       if (typeof body?.guestCheckout === 'boolean') {
         state.guestCheckout = body.guestCheckout;
       }
+      state.headerMenu = body?.headerMenu;
+      state.themeSettings = body?.themeSettings;
+      state.headerSection = body?.headerSection;
+      state.headerSectionUnavailable = body?.headerSectionUnavailable;
       sendJson(res, 200, { ok: true, guestCheckout: state.guestCheckout });
       return;
     }
 
+    // A synthetic post exercises the live CMS renderer without populating the home slots.
+    const cardId = '00000000-0000-4000-8000-000000000001';
+    if (method === 'GET' && path === '/v1/content/blog/catalog-example') {
+      sendJson(res, 200, {
+        title: 'Catalog example', slug: 'catalog-example', tags: [],
+        blocks: [cardId, '00000000-0000-4000-8000-000000000002'].map((productId, sortOrder) => ({
+          id: productId, type: 'product_card', sortOrder,
+          // A saved card lists its parts; blocks renders nothing for a card without them.
+          content: { productId, blocks: [
+            { id: `${productId}-title`, type: 'product_title', content: {}, sortOrder: 0 },
+            { id: `${productId}-price`, type: 'product_price', content: {}, sortOrder: 1 },
+          ] },
+        })),
+      });
+      return;
+    }
+    if (method === 'GET' && path === '/v1/content/navigation' &&
+        url.searchParams.get('placement') === 'header' && state.headerMenu) {
+      sendJson(res, 200, { items: state.headerMenu });
+      return;
+    }
     // ---- CMS (build-time sitemap/blog; empty is fine) ----
     if (method === 'GET' && path.startsWith('/v1/content/')) {
       if (path.includes('/blog') && !path.includes('/blog/')) {
@@ -330,8 +362,25 @@ export function createMockApiHandler() {
       return;
     }
 
+    if (method === 'GET' && path === '/v1/pricing/store-markets/enabled') {
+      const markets = ['US', 'CA'].map((code, sortOrder) => ({
+        id: code, marketId: code, isEnabled: true, sortOrder,
+        market: { code, name: code, countries: [code] },
+      }));
+      sendJson(res, 200, markets);
+      return;
+    }
     // ---- Catalog / store (RSC) ----
     if (method === 'GET' && path === '/v1/products') {
+      const ids = url.searchParams.get('ids');
+      if (ids) {
+        const data = ids.split(',').includes(cardId) ? [{
+          ...product(), id: cardId, storeId: FIXTURE.storeId, name: 'Catalog sample',
+          priceRange: { min: '1234', max: '1234', currency: 'USD' },
+        }] : [];
+        sendJson(res, 200, { data, meta: { total: data.length } });
+        return;
+      }
       const p = product();
       sendJson(res, 200, { data: [p], meta: { total: 1, page: 1, limit: 12 } });
       return;
@@ -443,12 +492,19 @@ export function createMockApiHandler() {
       if (m) {
         sendJson(res, 200, {
           storeId: m[1],
-          themeSettings: {
-            branding: { storeName: 'E2E Store' },
+          themeSettings: state.themeSettings ?? {
+            branding: {
+              storeName: FIXTURE.storeName,
+              logo: state.headerSectionUnavailable
+                ? { light: { url: '/brand/aimee-logo-horizontal-onlight.svg', alt: 'Updated E2E branding' } }
+                : undefined,
+            },
           },
           features: {
             checkout: { guestCheckout: state.guestCheckout },
           },
+          headerSection: state.headerSection,
+          headerSectionUnavailable: state.headerSectionUnavailable,
         });
         return;
       }

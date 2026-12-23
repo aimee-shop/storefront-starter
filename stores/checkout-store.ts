@@ -4,6 +4,7 @@ import type {
   CheckoutSession,
   CheckoutShippingRate,
   TotalsBreakdown,
+  UpdateBillingAddressDto,
   UpdateShippingAddressDto,
 } from '@aimee.shop/sdk';
 import {
@@ -11,7 +12,7 @@ import {
   createCustomerCheckoutSession,
   prepareCheckoutPayment,
   type PrepareCheckoutPaymentResult,
-} from '@/app/checkout/actions';
+} from '@/app/(storefront)/checkout/actions';
 import {
   isValidPaymentIntent,
   type CheckoutPaymentIntent,
@@ -37,6 +38,8 @@ interface CheckoutState {
     options?: { guestToken?: string | null; signedIn?: boolean }
   ) => Promise<void>;
   updateShippingAddress: (address: UpdateShippingAddressDto) => Promise<void>;
+  updateBillingAddress: (address: UpdateBillingAddressDto) => Promise<void>;
+  refreshSession: () => Promise<void>;
   fetchShippingRates: () => Promise<void>;
   selectShippingRate: (rate: CheckoutShippingRate) => Promise<void>;
   ensurePaymentIntent: (options?: PaymentIntentOptions) => Promise<CheckoutPaymentIntent>;
@@ -83,6 +86,16 @@ async function refreshTotals(checkoutId: string): Promise<void> {
   }
 }
 
+/** Read the session after a repricing: a changed cart can move it to another step. */
+async function reloadSession(checkoutId: string): Promise<void> {
+  try {
+    const session = await getStorefront().checkout.get(checkoutId);
+    useCheckoutStore.setState({ session });
+  } catch {
+    // Keep the current step; the next checkout call reports the problem.
+  }
+}
+
 type PrepareRefusal = Extract<PrepareCheckoutPaymentResult, { ok: false }>;
 
 const PREPARE_RETRIES = 2;
@@ -99,6 +112,7 @@ async function prepareWithRetry(
       checkoutId,
       revision,
       savePaymentMethod: options.savePaymentMethod,
+      checkoutToken: checkoutTokenStore.get(checkoutId),
     });
     if (result.ok || result.reason !== 'retry' || attempt >= PREPARE_RETRIES) {
       return result;
@@ -125,6 +139,7 @@ async function applyPrepareRefusal(
     } else {
       await refreshTotals(checkoutId);
     }
+    await reloadSession(checkoutId);
     return;
   }
   if (refusal.reason === 'shipping') {
@@ -227,6 +242,46 @@ export const useCheckoutStore = create<CheckoutState>()((set, get) => ({
       });
       throw error;
     }
+  },
+
+  updateBillingAddress: async (address) => {
+    const { checkoutId } = get();
+    if (!checkoutId) {
+      throw new Error('No checkout session');
+    }
+
+    set({ isLoading: true, error: null });
+    try {
+      const checkout = getStorefront().checkout;
+      // Unlike the shipping address call, this one does not copy the contact
+      // email to the session, which is where receipts are sent.
+      await checkout.update(checkoutId, { email: address.email });
+      const session = await checkout.updateBillingAddress(checkoutId, address);
+      set({
+        session,
+        shippingRates: null,
+        totals: null,
+        paymentIntent: null,
+        isLoading: false,
+        error: null,
+      });
+    } catch (error) {
+      set({
+        isLoading: false,
+        error: toErrorMessage(
+          error,
+          'Could not save billing address. Please try again.'
+        ),
+      });
+      throw error;
+    }
+  },
+
+  refreshSession: async () => {
+    const { checkoutId } = get();
+    if (!checkoutId) return;
+    await refreshTotals(checkoutId);
+    await reloadSession(checkoutId);
   },
 
   fetchShippingRates: async () => {
@@ -401,6 +456,7 @@ export const useCheckoutStore = create<CheckoutState>()((set, get) => ({
       const result = await completeCheckoutSession({
         checkoutId,
         paymentIntentId,
+        checkoutToken: checkoutTokenStore.get(checkoutId),
       });
       if (!result.ok) {
         throw new Error(result.message);

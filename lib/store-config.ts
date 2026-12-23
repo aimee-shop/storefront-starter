@@ -2,7 +2,7 @@ import 'server-only';
 
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
-import type { ThemeSettings } from '@aimee.shop/sdk';
+import type { MergedSettings, ThemeSettings } from '@aimee.shop/sdk';
 import { sdk } from './sdk';
 import { config } from './config';
 import {
@@ -24,6 +24,7 @@ export interface StoreConfig {
   theme: ThemeSettings;
   /** When false, guests must sign in before checkout (store setting features.checkout.guestCheckout). */
   guestCheckout: boolean;
+  headerSection?: MergedSettings['headerSection'];
 }
 
 const FALLBACK_STORE_CONFIG: StoreConfig = {
@@ -32,9 +33,15 @@ const FALLBACK_STORE_CONFIG: StoreConfig = {
   guestCheckout: true,
 };
 
+class PartialStoreConfigError extends Error {
+  constructor(readonly partial: StoreConfig) {
+    super('Merged store configuration is temporarily incomplete');
+  }
+}
+
 /**
- * Load store identity + theme + checkout feature flags from the platform.
- * Throws when BOTH sources fail so an outage is not cached as empty config.
+ * Load store identity, theme, checkout flags and the published header section.
+ * Carry usable partial config out of the persistent cache without writing it.
  */
 async function loadStoreConfig(storeId: string): Promise<StoreConfig> {
   const [mergedResult, storeResult] = await Promise.allSettled([
@@ -46,15 +53,9 @@ async function loadStoreConfig(storeId: string): Promise<StoreConfig> {
     throw mergedResult.reason;
   }
 
-  const theme =
-    mergedResult.status === 'fulfilled'
-      ? (mergedResult.value.themeSettings ?? {})
-      : {};
-
-  const guestCheckout =
-    mergedResult.status === 'fulfilled'
-      ? readGuestCheckout(mergedResult.value.features)
-      : true;
+  const merged = mergedResult.status === 'fulfilled' ? mergedResult.value : undefined;
+  const theme = merged?.themeSettings ?? {};
+  const guestCheckout = readGuestCheckout(merged?.features);
 
   // Store name resolution chain per the theming spec:
   // themeSettings.branding.storeName -> store.name -> none
@@ -62,7 +63,11 @@ async function loadStoreConfig(storeId: string): Promise<StoreConfig> {
     theme.branding?.storeName ||
     (storeResult.status === 'fulfilled' ? storeResult.value.name : '');
 
-  return { storeName, theme, guestCheckout };
+  const storeConfig = { storeName, theme, guestCheckout };
+  if (!merged || merged.headerSectionUnavailable) {
+    throw new PartialStoreConfigError(storeConfig);
+  }
+  return { ...storeConfig, headerSection: merged.headerSection };
 }
 
 /**
@@ -90,7 +95,10 @@ export const getStoreConfig = cache(async (): Promise<StoreConfig> => {
 
   try {
     return await fetchStoreConfig(config.storeId);
-  } catch {
+  } catch (error) {
+    // The failed load was not written to the data cache. Keep the route on its
+    // existing ISR/webhook path rather than switching to dynamic rendering.
+    if (error instanceof PartialStoreConfigError) return error.partial;
     return FALLBACK_STORE_CONFIG;
   }
 });

@@ -34,13 +34,6 @@ export type SlotDefinitionSeed = {
 };
 
 export const SLOT_MAP = {
-  'promo-bar': {
-    slotId: 'promo-bar',
-    surface: 'chrome',
-    contentClass: 'chrome',
-    payload: 'fields',
-    cmsFallback: { kind: 'entry', collection: 'promo-bar', slug: 'default' },
-  },
   'homepage-hero': {
     slotId: 'homepage-hero',
     surface: 'homepage',

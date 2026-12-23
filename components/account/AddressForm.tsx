@@ -7,7 +7,7 @@ import type { StorefrontAddress } from '@aimee.shop/sdk';
 import {
   createAddressAction,
   updateAddressAction,
-} from '@/app/account/addresses/actions';
+} from '@/app/(storefront)/account/addresses/actions';
 import {
   ADDRESS_TYPES,
   ADDRESS_TYPE_LABELS,

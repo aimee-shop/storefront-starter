@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { subscribeNewsletterAction } from '@/app/newsletter/actions';
+import { subscribeNewsletterAction } from '@/app/(storefront)/newsletter/actions';
 
 export function NewsletterSignup() {
   const [email, setEmail] = useState('');
@@ -42,7 +42,7 @@ export function NewsletterSignup() {
 
   return (
     <section className="bg-muted/50 py-16 sm:py-20">
-      <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-storefront px-4 text-center sm:px-6 lg:px-8">
         <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
           Stay in the loop
         </h2>

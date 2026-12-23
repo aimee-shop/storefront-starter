@@ -32,16 +32,22 @@ export function workflowStateToStep(
 
 export function CheckoutSteps({
   workflowState,
+  requiresShipping,
 }: {
   workflowState: CheckoutWorkflowState | undefined;
+  /** False when nothing in the cart ships: the shipping step is left out. */
+  requiresShipping: boolean;
 }) {
+  const steps = requiresShipping
+    ? STEPS
+    : STEPS.filter((step) => step.id !== 'shipping');
   const active = workflowStateToStep(workflowState);
-  const activeIndex = STEPS.findIndex((s) => s.id === active);
+  const activeIndex = steps.findIndex((s) => s.id === active);
 
   return (
     <nav aria-label="Checkout progress">
       <ol className="flex flex-wrap items-center gap-2 sm:gap-0">
-        {STEPS.map((step, index) => {
+        {steps.map((step, index) => {
           const isComplete = index < activeIndex;
           const isCurrent = index === activeIndex;
           return (
@@ -72,7 +78,7 @@ export function CheckoutSteps({
               >
                 {step.label}
               </span>
-              {index < STEPS.length - 1 && (
+              {index < steps.length - 1 && (
                 <span
                   className="mx-2 hidden h-px flex-1 bg-border sm:block"
                   aria-hidden

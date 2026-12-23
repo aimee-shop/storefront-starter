@@ -1,45 +1,60 @@
 import { collectBlockProductIds } from '@aimee.shop/blocks';
 import type { Block, ProductData } from '@aimee.shop/blocks';
+import type { ProductGetByIdsOptions } from '@aimee.shop/sdk';
+import { toStorefrontProduct } from './catalog-view';
 import { minorUnitsToMajor } from './format';
+import { publicStoreId } from './public-config';
 import { sdk } from './sdk';
 
+const BATCH_SIZE = 50;
+const PRODUCT_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+// The generated list DTO omits optional include expansions.
+function readPrimaryImage(image: unknown): ProductData['images'] {
+  if (!image || typeof image !== 'object' || !('url' in image) || typeof image.url !== 'string') {
+    return undefined;
+  }
+  const alt = 'altText' in image && typeof image.altText === 'string' ? image.altText : undefined;
+  return [{ url: image.url, alt }];
+}
+
 /**
- * Resolve the product data referenced by product_card / product_grid blocks
- * into the products map @aimee.shop/blocks BlockRenderer expects.
- *
- * Products that fail to load are simply omitted: the blocks library renders
- * its "Product unavailable" placeholder for unresolved ids, so a deleted or
- * disabled product never takes down the page.
+ * The collector visits nested slots and deduplicates in editorial order.
+ * Reject malformed IDs before batching: one invalid UUID rejects the whole
+ * request. Never probe for omitted products with a more permissive read.
+ * Shared ISR pages use the store default, without reading shopper cookies.
  */
 export async function fetchBlockProducts(
   blocks: Block[],
+  context: Omit<ProductGetByIdsOptions, 'include'> = {},
 ): Promise<Record<string, ProductData> | undefined> {
-  const ids = collectBlockProductIds(blocks);
-  if (ids.length === 0) {
-    return undefined;
-  }
-
-  const results = await Promise.allSettled(
-    ids.map((id) => sdk.products.get(id, { include: ['priceRange', 'primaryImage'] })),
-  );
+  const ids = collectBlockProductIds(blocks).filter((id) => PRODUCT_ID.test(id));
+  if (!ids.length) return undefined;
 
   const products: Record<string, ProductData> = {};
-  for (const result of results) {
-    if (result.status !== 'fulfilled') continue;
-    const product = result.value;
-    products[product.id] = {
-      id: product.id,
-      name: product.name,
-      slug: product.slug,
-      // Blocks format major units; priceRange bounds are cent strings ("1200").
-      price: product.priceRange
-        ? minorUnitsToMajor(Number(product.priceRange.min), product.priceRange.currency)
-        : undefined,
-      currency: product.priceRange?.currency,
-      images: product.primaryImage
-        ? [{ url: product.primaryImage.url, alt: product.primaryImage.altText ?? undefined }]
-        : undefined,
-    };
+  for (let start = 0; start < ids.length; start += BATCH_SIZE) {
+    const batch = ids.slice(start, start + BATCH_SIZE);
+    const response = await sdk.products.getByIds(batch, {
+      ...context,
+      include: ['priceRange', 'primaryImage'],
+    }).catch(() => null);
+    // Leave placeholders for this batch and continue with the next one.
+    if (!response) continue;
+    for (const item of response.data) {
+      if (!batch.includes(item.id) || !item.isEnabled || item.isUnlisted || item.geoRestricted) continue;
+      if (publicStoreId && item.storeId !== publicStoreId) continue;
+
+      const { id, name, slug, priceRange } = toStorefrontProduct(item);
+      const range = priceRange && Number.isSafeInteger(priceRange.min) && /^[A-Z]{3}$/.test(priceRange.currency)
+        ? priceRange : undefined;
+      products[id] = {
+        id, name, slug,
+        price: range && minorUnitsToMajor(range.min, range.currency),
+        currency: range?.currency,
+        images: readPrimaryImage('primaryImage' in item ? item.primaryImage : undefined),
+        excerpt: 'excerpt' in item && typeof item.excerpt === 'string' ? item.excerpt : undefined,
+      };
+    }
   }
   return products;
 }

@@ -18,7 +18,7 @@ Stack: Next.js 16 (App Router), Tailwind CSS 4, shadcn/ui, `@aimee.shop/sdk`,
 Get the template (no account or npm token needed):
 
 - Repository: https://github.com/aimee-shop/storefront-starter
-- Versioned tarball: https://github.com/aimee-shop/storefront-starter/archive/refs/tags/v0.1.2.tar.gz
+- Versioned tarball: https://github.com/aimee-shop/storefront-starter/archive/refs/tags/v0.2.0.tar.gz
 
 ## Quick start
 
@@ -37,8 +37,8 @@ cp .env.example .env.local
 Or unpack a tagged tarball:
 
 ```bash
-curl -fsSL https://github.com/aimee-shop/storefront-starter/archive/refs/tags/v0.1.2.tar.gz | tar -xz
-cd storefront-starter-0.1.2
+curl -fsSL https://github.com/aimee-shop/storefront-starter/archive/refs/tags/v0.2.0.tar.gz | tar -xz
+cd storefront-starter-0.2.0
 ```
 
 `npm install` uses the public npm registry. No `NPM_TOKEN` and no private
@@ -153,6 +153,26 @@ them at runtime, including the header logo and favicon. The demo Aimee
 lockups and default OG card ship in `public/brand/`. Merchant branding
 overrides remain unchanged.
 
+## Storefront content
+
+- Assign a published menu to the header placement. Desktop and mobile show
+  links in tree order, hiding a restricted parent and its children outside
+  the selected country. Use internal paths for pages, product or category
+  slugs for the catalog, anchors for page sections and HTTP(S) for external
+  links. With no menu, the starter keeps Shop, Blog and About.
+- Set an opaque hex header background and the layout maximum width in theme
+  settings. A missing hero uses the store name and optional tagline.
+- Publish the `page` entries `homepage-hero` and `homepage` for the two home
+  regions. Product cards and ID grids on these entries, CMS pages and blog
+  posts use the store default market. Missing products show placeholders.
+  Keep the CMS cache webhook enabled for edits to reach cached pages.
+
+## Cart deep links
+
+`/cart/add?items=<variantId>:<qty>` links and CMS add-to-cart CTAs work out of
+the box. Route, middleware, the `ctaAddToCart` host slot and the `onCartAdd`
+analytics hook: [docs/cart-deep-links.md](docs/cart-deep-links.md).
+
 ## Keeping up with the template
 
 Copy-per-merchant, not a required GitHub fork. Keep `upstream` pointing at
@@ -162,7 +182,7 @@ diff stays small:
 ```bash
 git remote add upstream https://github.com/aimee-shop/storefront-starter.git
 git fetch upstream --tags
-git merge v0.1.2
+git merge v0.2.0
 ```
 
 The GitHub repository is a published copy of the template and does not take

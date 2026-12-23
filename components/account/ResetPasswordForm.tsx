@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { resetPasswordAction } from '@/app/account/actions';
+import { resetPasswordAction } from '@/app/(storefront)/account/actions';
 import {
   resetPasswordSchema,
   type ResetPasswordValues,
@@ -14,18 +14,18 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { FormAlert } from './FormAlert';
 import { applyAuthResult } from '@/lib/auth-form';
 
-export function ResetPasswordForm({ initialEmail }: { initialEmail: string }) {
+export function ResetPasswordForm() {
   const [isPending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<ResetPasswordValues>({
     resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { email: initialEmail, confirmationCode: '', newPassword: '' },
+    defaultValues: { newPassword: '' },
   });
 
   const onSubmit = form.handleSubmit((values) => {
     setFormError(null);
     startTransition(async () => {
-      // On success the action redirects to /account?reset=1.
+      // The action redirects on success, and when the link no longer works.
       const result = await resetPasswordAction(values);
       applyAuthResult(result, form.setError, setFormError);
     });
@@ -35,30 +35,6 @@ export function ResetPasswordForm({ initialEmail }: { initialEmail: string }) {
     <form onSubmit={onSubmit} noValidate>
       <FieldGroup>
         <FormAlert message={formError} />
-        <Field>
-          <FieldLabel htmlFor="reset-email">Email</FieldLabel>
-          <Input
-            id="reset-email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            aria-invalid={!!form.formState.errors.email}
-            {...form.register('email')}
-          />
-          <FieldError errors={[form.formState.errors.email]} />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="reset-code">Verification code</FieldLabel>
-          <Input
-            id="reset-code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            placeholder="123456"
-            aria-invalid={!!form.formState.errors.confirmationCode}
-            {...form.register('confirmationCode')}
-          />
-          <FieldError errors={[form.formState.errors.confirmationCode]} />
-        </Field>
         <Field>
           <FieldLabel htmlFor="reset-new-password">New password</FieldLabel>
           <Input

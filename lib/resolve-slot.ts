@@ -31,14 +31,11 @@ export async function resolveSlot(
   }
 
   try {
-    const entry = await getCachedPublicContent(
-      fallback.collection,
-      fallback.slug,
-    );
+    const entry = await getCachedPublicContent(fallback.collection, fallback.slug);
     return { source: 'cms', slotId, payload: { kind: 'entry', entry } };
   } catch {
     // Intentional slot fallback (storefront-content-architecture.md):
-    // miss / outage -- caller uses template or hides.
+    // uncached miss / outage -- caller uses template or hides.
     return null;
   }
 }

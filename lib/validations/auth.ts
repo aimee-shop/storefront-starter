@@ -45,8 +45,6 @@ export const forgotPasswordSchema = z.object({
 });
 
 export const resetPasswordSchema = z.object({
-  email: z.email('Enter a valid email address'),
-  confirmationCode: z.string().min(1, 'Enter the code from your email'),
   newPassword: passwordSchema,
 });
 

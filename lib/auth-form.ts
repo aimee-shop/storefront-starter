@@ -7,7 +7,13 @@ import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
  */
 export type AuthResult =
   | { ok: true }
-  | { ok: false; formError?: string; fieldErrors?: Record<string, string> };
+  | {
+      ok: false;
+      formError?: string;
+      fieldErrors?: Record<string, string>;
+      /** The account has no password; the form links to forgot password. */
+      needsPassword?: boolean;
+    };
 
 /**
  * Map an AuthResult from a server action onto a react-hook-form instance:

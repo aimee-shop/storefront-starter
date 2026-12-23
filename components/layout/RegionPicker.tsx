@@ -66,7 +66,7 @@ export function RegionPicker({
       <DropdownMenuTrigger
         className={cn(
           buttonVariants({ variant: 'outline', size: 'sm' }),
-          'gap-1.5',
+          'gap-1.5 text-foreground',
           compact && 'h-9 w-9 px-0',
           className
         )}

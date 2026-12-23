@@ -5,6 +5,7 @@ import {
   verifyCacheWebhookSignature,
 } from '@/lib/cache-webhook';
 import { expireTagNow } from '@/lib/expire-tag';
+import { config } from '@/lib/config';
 
 const seenCorrelationIds = new Set<string>();
 
@@ -13,7 +14,7 @@ interface CacheWebhookBody {
 }
 
 export async function POST(request: Request): Promise<NextResponse> {
-  const secret = process.env.AIMEE_CACHE_WEBHOOK_SECRET;
+  const secret = config.cacheWebhookSecret;
   if (!secret) {
     return NextResponse.json({ error: 'unconfigured' }, { status: 503 });
   }

@@ -1,10 +1,9 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { forgotPasswordAction } from '@/app/account/actions';
+import { forgotPasswordAction } from '@/app/(storefront)/account/actions';
 import { applyAuthResult } from '@/lib/auth-form';
 import {
   forgotPasswordSchema,
@@ -15,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { FormAlert } from './FormAlert';
 
-export function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
+export function ForgotPasswordForm({ onBack }: { onBack?: () => void }) {
   const [isPending, startTransition] = useTransition();
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -24,28 +23,18 @@ export function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
     defaultValues: { email: '' },
   });
 
-  const email = form.getValues('email');
-
   if (submitted) {
     return (
       <div className="space-y-4 text-center">
         <p className="text-sm text-muted-foreground">
-          If an account exists for that email, we&apos;ve sent password reset
-          instructions with a verification code.
+          If an account exists for that email, we&apos;ve sent a link to reset
+          the password. It works for one hour.
         </p>
-        <Button
-          className="w-full"
-          render={
-            <Link
-              href={`/account/reset-password?email=${encodeURIComponent(email)}`}
-            />
-          }
-        >
-          Enter Reset Code
-        </Button>
-        <Button variant="outline" className="w-full" onClick={onBack}>
-          Back to Sign In
-        </Button>
+        {onBack && (
+          <Button variant="outline" className="w-full" onClick={onBack}>
+            Back to Sign In
+          </Button>
+        )}
       </div>
     );
   }
@@ -69,7 +58,7 @@ export function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
       <FieldGroup>
         <FormAlert message={formError} />
         <p className="text-sm text-muted-foreground">
-          Enter your email and we&apos;ll send you a code to reset your
+          Enter your email and we&apos;ll send you a link to reset your
           password.
         </p>
         <Field>
@@ -85,16 +74,18 @@ export function ForgotPasswordForm({ onBack }: { onBack: () => void }) {
           <FieldError errors={[form.formState.errors.email]} />
         </Field>
         <Button type="submit" className="w-full" disabled={isPending}>
-          {isPending ? 'Sending...' : 'Send Reset Code'}
+          {isPending ? 'Sending...' : 'Send Reset Link'}
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          className="w-full"
-          onClick={onBack}
-        >
-          Back to Sign In
-        </Button>
+        {onBack && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="w-full"
+            onClick={onBack}
+          >
+            Back to Sign In
+          </Button>
+        )}
       </FieldGroup>
     </form>
   );

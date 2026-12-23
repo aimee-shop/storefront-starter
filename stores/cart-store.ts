@@ -5,6 +5,16 @@ import { NotFoundError } from '@aimee.shop/sdk/storefront';
 // classes but not the resource types, which live on the main entry.
 import type { Cart } from '@aimee.shop/sdk';
 import { getStorefront } from '@/lib/storefront-client';
+import { CartSessionEndedError, cartApiFor, cartOwnerOf } from '@/lib/cart-api';
+import { reportCartIntent } from '@/lib/cart-analytics';
+import {
+  cartAfterIntent,
+  describeCartIntent,
+  type CartIntentFeedback,
+  type CartIntentNotice,
+} from '@/lib/cart-intent/feedback';
+import type { CartIntentResponse, CartIntentSource } from '@/lib/cart-intent/types';
+import { submitCartIntent } from '@/app/(storefront)/cart/add/actions';
 import {
   buildCreateCartDto,
   isMarketCreateError,
@@ -78,6 +88,18 @@ interface CartState {
   updateItem: (itemId: string, quantity: number) => Promise<void>;
   removeItem: (itemId: string) => Promise<void>;
   refreshCart: () => Promise<void>;
+  /**
+   * Run a cart deep link or CMS add-to-cart CTA on the server under the same
+   * mutation lock. Never retried; an unknown outcome refreshes the known cart.
+   * Labels are display names by variant ID for the feedback.
+   */
+  runIntent: (
+    source: CartIntentSource,
+    labels?: Readonly<Record<string, string>>
+  ) => Promise<CartIntentFeedback>;
+  /** Review message for the cart page after a link or CTA (not persisted). */
+  notice: CartIntentNotice | null;
+  setNotice: (notice: CartIntentNotice | null) => void;
   /** Drop local cart after successful checkout (persist clears localStorage). */
   clearCart: () => void;
 }
@@ -89,6 +111,9 @@ export const useCartStore = create<CartState>()(
       cart: null,
       isLoading: false,
       _hasHydrated: false,
+      notice: null,
+
+      setNotice: (notice) => set({ notice }),
 
       setHasHydrated: (hydrated) => set({ _hasHydrated: hydrated }),
 
@@ -143,7 +168,7 @@ export const useCartStore = create<CartState>()(
             }
           }
           activeCartId = cartId;
-          const cart = await getStorefront().carts.addItem(cartId, {
+          const cart = await cartApiFor(cartOwnerOf(get().cart)).addItem(cartId, {
             productId,
             productVariantId,
             quantity,
@@ -200,7 +225,7 @@ export const useCartStore = create<CartState>()(
         });
 
         try {
-          const next = await getStorefront().carts.updateItem(cartId, itemId, { quantity });
+          const next = await cartApiFor(cartOwnerOf(cart)).updateItem(cartId, itemId, quantity);
           if (get().cartId === cartId) {
             set({ cart: next });
           }
@@ -246,7 +271,7 @@ export const useCartStore = create<CartState>()(
         });
 
         try {
-          const next = await getStorefront().carts.removeItem(cartId, itemId);
+          const next = await cartApiFor(cartOwnerOf(cart)).removeItem(cartId, itemId);
           if (get().cartId === cartId) {
             set({ cart: next });
           }
@@ -271,15 +296,67 @@ export const useCartStore = create<CartState>()(
         }
       },
 
+      runIntent: async (source, labels = {}) => {
+        if (get().isLoading) {
+          throw new Error('Cart mutation already in progress');
+        }
+        mutationRevision += 1;
+        const mutationId = ++nextMutationId;
+        activeMutationId = mutationId;
+        set({ isLoading: true, notice: null });
+        let response: CartIntentResponse | null = null;
+        try {
+          await waitForMarketPreferenceHydration();
+          if (!useMarketPreferenceStore.getState().marketId) {
+            useMarketPreferenceStore.getState().seedDerivedCountryCode();
+          }
+          const market = useMarketPreferenceStore.getState();
+          const { cartId, cart } = get();
+          try {
+            response = await submitCartIntent({
+              source,
+              cart: cartId ? { id: cartId, owner: cartOwnerOf(cart) } : null,
+              market: { marketId: market.marketId, countryCode: market.countryCode },
+            });
+          } catch (error) {
+            // Lost response: the write may have happened. Do not resubmit.
+            console.error('Cart intent request failed:', error);
+          }
+          const next = cartAfterIntent(response);
+          if (next) set({ cartId: next.id, cart: next });
+        } finally {
+          if (activeMutationId === mutationId) {
+            activeMutationId = null;
+            set({ isLoading: false });
+          }
+        }
+
+        if (response?.kind === 'ran') reportCartIntent(response.result, source.kind);
+        const feedback = describeCartIntent(response, labels);
+        if (feedback.state === 'unknown') {
+          if (!cartAfterIntent(response)) {
+            try {
+              await get().refreshCart();
+            } catch {
+              // Keep the last known snapshot; the notice asks for a review.
+            }
+          }
+          set({ notice: feedback.notice });
+        } else if (feedback.state === 'review') {
+          set({ notice: feedback.notice });
+        }
+        return feedback;
+      },
+
       clearCart: () => {
         // Invalidate in-flight refresh so a late GET cannot resurrect the cart.
         mutationRevision += 1;
         refreshRequest = null;
-        set({ cartId: null, cart: null, isLoading: false });
+        set({ cartId: null, cart: null, isLoading: false, notice: null });
       },
 
       refreshCart: async () => {
-        const { cartId, isLoading } = get();
+        const { cartId, cart: snapshot, isLoading } = get();
         // A successful mutation returns the authoritative cart, so a refresh
         // during that mutation is both redundant and capable of reading stale
         // server state. A refresh already in flight is invalidated below when
@@ -297,7 +374,7 @@ export const useCartStore = create<CartState>()(
         const refreshId = ++nextRefreshRequestId;
         const request = (async () => {
           try {
-            const cart = await getStorefront().carts.get(refreshCartId);
+            const cart = await cartApiFor(cartOwnerOf(snapshot)).get(refreshCartId);
             if (
               refreshRequest?.id === refreshId &&
               mutationRevision === refreshRevision &&
@@ -306,9 +383,10 @@ export const useCartStore = create<CartState>()(
               set({ cart });
             }
           } catch (error) {
-            // Expired, converted, or deleted server-side: start fresh, but
-            // only if no mutation or cart replacement happened meanwhile.
-            if (error instanceof NotFoundError) {
+            // Expired, converted, or deleted server-side, or an account cart
+            // after sign-out: start fresh, but only if no mutation or cart
+            // replacement happened meanwhile.
+            if (error instanceof NotFoundError || error instanceof CartSessionEndedError) {
               if (
                 refreshRequest?.id === refreshId &&
                 mutationRevision === refreshRevision &&

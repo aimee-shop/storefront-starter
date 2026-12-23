@@ -16,13 +16,23 @@ async function loadEnabledMarkets(
 ): Promise<StorefrontMarketOption[]> {
   try {
     const enabled = await sdk.pricing.storeMarkets.listEnabled(storeId);
-    return enabled
-      .filter((row) => row.isEnabled && row.market?.isActive !== false)
+    const usable = enabled.filter((row) => row.isEnabled && row.market?.isActive !== false);
+    // Store default market (pricing requirement): first enabled row by
+    // sortOrder, then createdAt, then id.
+    const storeDefault = [...usable].sort(
+      (a, b) =>
+        a.sortOrder - b.sortOrder ||
+        a.createdAt.localeCompare(b.createdAt) ||
+        a.id.localeCompare(b.id)
+    )[0];
+    return usable
       .map((row) => ({
         id: row.marketId,
         name: row.market?.name ?? row.marketId,
         code: row.market?.code ?? '',
         defaultCurrency: row.market?.defaultCurrency ?? 'USD',
+        countries: row.market?.countries ?? [],
+        isStoreDefault: row.id === storeDefault?.id,
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
   } catch {

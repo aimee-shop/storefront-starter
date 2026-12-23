@@ -10,7 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { SavedPaymentMethod } from '@/app/account/payment-methods/types';
+import type { SavedPaymentMethod } from '@/app/(storefront)/account/payment-methods/types';
 import {
   paymentMethodExpiryLabel,
   paymentMethodLabel,
@@ -153,8 +153,7 @@ export function CheckoutPaymentStep({
       // 3DS is handled inside confirmCardPayment. complete takes the id from
       // preparePayment, not the Stripe PaymentIntent id.
       const completionResult = await completeCheckout(intent.paymentIntentId);
-      const email =
-        useCheckoutStore.getState().session?.shippingAddress?.email ?? null;
+      const email = useCheckoutStore.getState().session?.email ?? null;
       const guestHandoff = buildGuestConfirmationHandoff(completionResult, {
         email,
       });

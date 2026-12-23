@@ -1,4 +1,4 @@
-import type { SavedPaymentMethod } from '@/app/account/payment-methods/types';
+import type { SavedPaymentMethod } from '@/app/(storefront)/account/payment-methods/types';
 
 /** "visa" -> "Visa"; non-card types fall back to a capitalized type label. */
 export function paymentMethodLabel(pm: SavedPaymentMethod): string {

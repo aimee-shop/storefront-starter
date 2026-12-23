@@ -11,6 +11,7 @@
 
 import { defineConfig, devices } from '@playwright/test';
 import path from 'path';
+import { FIXTURE } from './fixtures/ids';
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:3010';
 const mockApiUrl = process.env.E2E_MOCK_API_URL || 'http://127.0.0.1:3099';
@@ -22,6 +23,7 @@ const storefrontEnv: Record<string, string> = {
   ...process.env,
   NEXT_PUBLIC_CORE_API_URL: mockApiUrl,
   AIMEE_API_KEY: 'e2e-test-api-key',
+  AIMEE_CACHE_WEBHOOK_SECRET: FIXTURE.cacheWebhookSecret,
   NEXT_PUBLIC_AIMEE_PUBLISHABLE_KEY: 'pk_test_e2e_publishable',
   NEXT_PUBLIC_STORE_ID: 'store-e2e-1',
   NEXT_PUBLIC_SITE_URL: baseURL,

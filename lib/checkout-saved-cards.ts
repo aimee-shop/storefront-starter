@@ -1,4 +1,4 @@
-import type { SavedPaymentMethod } from '@/app/account/payment-methods/types';
+import type { SavedPaymentMethod } from '@/app/(storefront)/account/payment-methods/types';
 
 /**
  * Saved methods checkout can pay with. Checkout prepares a Stripe payment, so

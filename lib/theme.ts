@@ -25,18 +25,29 @@ export type {
   ThemeTypography,
 } from '@aimee.shop/sdk';
 
-/** Resolved theme with all defaults applied. */
+// Only the tokens the starter resolves have guaranteed defaults. New optional
+// SDK fields do not automatically become storefront CSS overrides.
+type ResolvedColors = Required<Pick<ThemeColors,
+  'primary' | 'secondary' | 'accent' | 'dark' | 'light' | 'footer' | 'headerBackground'
+>>;
+type ResolvedTypography = Required<Pick<ThemeTypography,
+  'fontFamily' | 'headingFontFamily' | 'baseFontSize' | 'fontSources'
+>>;
+type ResolvedLayout = Required<Pick<ThemeLayout, 'borderRadius' | 'maxWidth'>>;
+
 export interface StorefrontTheme {
-  colors: Required<ThemeColors>;
-  typography: Required<ThemeTypography>;
-  layout: Required<ThemeLayout>;
+  colors: ResolvedColors;
+  typography: ResolvedTypography;
+  layout: ResolvedLayout;
   branding: {
     storeName: string;
     tagline: string;
-    logoUrl: string;
-    logoAltText: string;
-    faviconUrl: string;
-    ogImage: string;
+    logo: {
+      url: string;
+      alt: string;
+      faviconUrl: string;
+      ogImageUrl: string;
+    };
     socialLinks: ThemeSocialLinks;
   };
   cssOverrides: string;
@@ -47,7 +58,7 @@ export interface StorefrontTheme {
 // Defaults (match current hardcoded values in globals.css)
 // ----------------------------------------------------------------
 
-const DEFAULT_COLORS: Required<ThemeColors> = {
+const DEFAULT_COLORS: ResolvedColors = {
   primary: '#0066F7',
   secondary: '#FB74C6',
   accent: '#00B2FD',
@@ -57,14 +68,14 @@ const DEFAULT_COLORS: Required<ThemeColors> = {
   headerBackground: '',
 };
 
-const DEFAULT_TYPOGRAPHY: Required<ThemeTypography> = {
+const DEFAULT_TYPOGRAPHY: ResolvedTypography = {
   fontFamily: 'Geist',
   headingFontFamily: '',
   baseFontSize: '16px',
   fontSources: [],
 };
 
-const DEFAULT_LAYOUT: Required<ThemeLayout> = {
+const DEFAULT_LAYOUT: ResolvedLayout = {
   borderRadius: '0.625rem',
   maxWidth: '80rem',
 };
@@ -73,11 +84,13 @@ const DEFAULT_BRANDING: StorefrontTheme['branding'] = {
   storeName: '',
   tagline: '',
   // Demo lockup shipped with the starter (public/brand/); merchants override
-  // via themeSettings.branding.logoUrl.
-  logoUrl: '/brand/aimee-logo-horizontal-onlight.svg',
-  logoAltText: 'Aimee',
-  faviconUrl: '',
-  ogImage: '/brand/aimee-og-card-1200x630.png',
+  // via themeSettings.branding.logo.light.
+  logo: {
+    url: '/brand/aimee-logo-horizontal-onlight.svg',
+    alt: 'Aimee',
+    faviconUrl: '',
+    ogImageUrl: '/brand/aimee-og-card-1200x630.png',
+  },
   socialLinks: {},
 };
 
@@ -174,7 +187,7 @@ function isValidGradient(v: unknown): v is string {
 // CSS generation
 // ----------------------------------------------------------------
 
-const COLOR_CSS_MAP: Record<keyof ThemeColors, string> = {
+const COLOR_CSS_MAP: Record<keyof ResolvedColors, string> = {
   primary: '--color-primary',
   secondary: '--color-secondary',
   accent: '--color-accent',
@@ -240,13 +253,28 @@ const HERO_CTA_FIELDS: Array<{
   },
 ];
 
+// Choose the higher contrast foreground for an opaque header color.
+function headerForeground(hex: string) {
+  const digits = hex.slice(1);
+  const rgb = digits.length === 3 ? digits.replace(/./g, '$&$&') : digits;
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const channel = parseInt(rgb.slice(i, i + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#000' : '#fff';
+}
+
 export function buildThemeCssOverrides(settings: ThemeSettings): string {
   const decls: string[] = [];
 
   if (settings.colors) {
     for (const [key, cssVar] of Object.entries(COLOR_CSS_MAP)) {
-      const value = settings.colors[key as keyof ThemeColors];
+      const value = settings.colors[key as keyof ResolvedColors];
       if (isValidColor(value)) {
+        if (key === 'headerBackground') {
+          if (value.length !== 4 && value.length !== 7) continue;
+          decls.push(`--header-foreground: ${headerForeground(value)}`);
+        }
         decls.push(`${cssVar}: ${value}`);
       }
     }
@@ -338,15 +366,15 @@ export function getFontUrl(fontFamily: string | undefined): string | null {
 export function resolveTheme(settings: ThemeSettings | null): StorefrontTheme {
   if (!settings) return DEFAULT_THEME;
 
-  const colors: Required<ThemeColors> = { ...DEFAULT_COLORS };
+  const colors: ResolvedColors = { ...DEFAULT_COLORS };
   if (settings.colors) {
-    for (const key of Object.keys(DEFAULT_COLORS) as (keyof ThemeColors)[]) {
+    for (const key of Object.keys(DEFAULT_COLORS) as (keyof ResolvedColors)[]) {
       const val = settings.colors[key];
       if (isValidColor(val)) colors[key] = val;
     }
   }
 
-  const typography: Required<ThemeTypography> = { ...DEFAULT_TYPOGRAPHY };
+  const typography: ResolvedTypography = { ...DEFAULT_TYPOGRAPHY };
   if (settings.typography) {
     if (isValidFont(settings.typography.fontFamily))
       typography.fontFamily = settings.typography.fontFamily;
@@ -356,7 +384,7 @@ export function resolveTheme(settings: ThemeSettings | null): StorefrontTheme {
       typography.baseFontSize = settings.typography.baseFontSize;
   }
 
-  const layout: Required<ThemeLayout> = { ...DEFAULT_LAYOUT };
+  const layout: ResolvedLayout = { ...DEFAULT_LAYOUT };
   if (settings.layout) {
     if (isValidSize(settings.layout.borderRadius))
       layout.borderRadius = settings.layout.borderRadius;
@@ -367,10 +395,12 @@ export function resolveTheme(settings: ThemeSettings | null): StorefrontTheme {
   const branding: StorefrontTheme['branding'] = {
     storeName: settings.branding?.storeName || DEFAULT_BRANDING.storeName,
     tagline: settings.branding?.tagline || DEFAULT_BRANDING.tagline,
-    logoUrl: settings.branding?.logoUrl || DEFAULT_BRANDING.logoUrl,
-    logoAltText: settings.branding?.logoAltText || DEFAULT_BRANDING.logoAltText,
-    faviconUrl: settings.branding?.faviconUrl || DEFAULT_BRANDING.faviconUrl,
-    ogImage: settings.branding?.ogImage || DEFAULT_BRANDING.ogImage,
+    logo: {
+      url: settings.branding?.logo?.light?.url || DEFAULT_BRANDING.logo.url,
+      alt: settings.branding?.logo?.light?.alt || DEFAULT_BRANDING.logo.alt,
+      faviconUrl: settings.branding?.logo?.favicon?.url || DEFAULT_BRANDING.logo.faviconUrl,
+      ogImageUrl: settings.branding?.logo?.ogImage?.url || DEFAULT_BRANDING.logo.ogImageUrl,
+    },
     socialLinks: settings.branding?.socialLinks ?? DEFAULT_BRANDING.socialLinks,
   };
 

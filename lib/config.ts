@@ -1,9 +1,12 @@
 import 'server-only';
 
+import { publicStoreId } from './public-config';
+import { blockPreviewAdminOrigins } from '@aimee.shop/blocks/preview';
+
 /**
  * Central environment configuration for the storefront.
  *
- * All process.env access lives here. The `server-only` import makes importing
+ * Private environment access lives here. The `server-only` import makes importing
  * this module from client code a build-time error, so AIMEE_API_KEY can never
  * leak into a browser bundle.
  *
@@ -55,11 +58,13 @@ export const config = Object.freeze({
   /** Core API base URL. Non-secret; the NEXT_PUBLIC_ form is also used client-side. */
   coreApiUrl: process.env.NEXT_PUBLIC_CORE_API_URL,
   /** Store ID identifying this storefront's store context. Non-secret. */
-  storeId: process.env.NEXT_PUBLIC_STORE_ID,
+  storeId: publicStoreId,
   /** Publishable (pk_) key. Non-secret; the NEXT_PUBLIC_ form is also used client-side. */
   publishableKey: process.env.NEXT_PUBLIC_AIMEE_PUBLISHABLE_KEY,
   /** API key with the "Storefront (Default)" role. Server-only secret. */
   apiKey: process.env.AIMEE_API_KEY,
+  /** Secret shared with the store's CMS cache webhook. */
+  cacheWebhookSecret: process.env.AIMEE_CACHE_WEBHOOK_SECRET,
   /** Absolute site origin for sitemap/robots/canonical URLs. Non-secret. */
   siteUrl: resolveSiteUrl(rawSiteUrl),
   /**
@@ -72,4 +77,9 @@ export const config = Object.freeze({
   noindexFlag: process.env.NEXT_PUBLIC_NOINDEX,
   /** Aimee environment label (local/sandbox/production). Non-secret. */
   aimeeEnv: process.env.NEXT_PUBLIC_AIMEE_ENV,
+  /**
+   * Admin origins allowed to frame the custom block preview route, derived
+   * from the Aimee API URL. An unknown API URL gives none: the page 404s.
+   */
+  blockPreviewAdminOrigins: blockPreviewAdminOrigins(process.env.NEXT_PUBLIC_CORE_API_URL),
 });

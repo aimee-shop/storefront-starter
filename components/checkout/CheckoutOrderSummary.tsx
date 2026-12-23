@@ -37,14 +37,16 @@ export function CheckoutOrderSummary({
           <dt className="text-muted-foreground">Subtotal</dt>
           <dd>{formatMoney(source.subtotal, currency)}</dd>
         </div>
-        <div className="flex justify-between">
-          <dt className="text-muted-foreground">Shipping</dt>
-          <dd>
-            {hasShippingAmount
-              ? formatMoney(source.shippingTotal, currency)
-              : 'Select a method'}
-          </dd>
-        </div>
+        {session?.requiresShipping && (
+          <div className="flex justify-between">
+            <dt className="text-muted-foreground">Shipping</dt>
+            <dd>
+              {hasShippingAmount
+                ? formatMoney(source.shippingTotal, currency)
+                : 'Select a method'}
+            </dd>
+          </div>
+        )}
         <div className="flex justify-between">
           <dt className="text-muted-foreground">Tax</dt>
           <dd>{formatMoney(source.taxTotal, currency)}</dd>

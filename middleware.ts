@@ -4,9 +4,18 @@ import cspOriginsSnapshot from '@/lib/apps/csp/app-script-origins.generated.json
 import { buildStorefrontCsp, parseScriptCspOrigins } from '@/lib/apps/csp/build-csp';
 import {
   isRestrictedPath,
+  normalizePathname,
   resolveRestrictedPathPrefixes,
 } from '@/lib/apps/scripts/verify/page-scope';
 import { GEO_COUNTRY_COOKIE, normalizeCountryCode } from '@/lib/geo-country';
+import {
+  BLOCK_PREVIEW_PATH,
+  BLOCK_PREVIEW_STATUS_PATH,
+  blockPreviewAdminOrigins,
+} from '@aimee.shop/blocks/preview';
+import { CART_DEEP_LINK_PATH } from '@aimee.shop/sdk/storefront';
+import { RESET_LINK_START_PATH } from '@/lib/reset-link';
+import { CART_INTENT_TARGET_HEADER } from '@/lib/cart-intent/target';
 
 /**
  * Per-request CSP with nonce. Edge-safe: app script origins come from a
@@ -64,12 +73,26 @@ const RESTRICTED_PREFIXES = resolveRestrictedPathPrefixes(
 );
 const CONNECT_EXTRA = connectExtra();
 const IMG_EXTRA = imgExtra();
+// Admin origins for the custom block preview, from the Aimee API URL.
+const BLOCK_PREVIEW_ADMIN_ORIGINS = blockPreviewAdminOrigins(process.env.NEXT_PUBLIC_CORE_API_URL);
 
 export function middleware(request: NextRequest) {
-  const restricted = isRestrictedPath(
-    request.nextUrl.pathname,
-    RESTRICTED_PREFIXES,
-  );
+  const pathname = normalizePathname(request.nextUrl.pathname);
+  // Block preview status: public JSON with its own headers from the package
+  // handler. No CSP, frame or cookie handling applies.
+  if (pathname === BLOCK_PREVIEW_STATUS_PATH) return NextResponse.next();
+  // The emailed reset link only redirects, and sets its own Referrer-Policy so
+  // the token in its address is not sent on.
+  if (pathname === RESET_LINK_START_PATH) return NextResponse.next();
+
+  // Block preview page: framable only by the admin origins for this API URL,
+  // strict nonce'd scripts with no app script origins (the route is
+  // force-dynamic), no form posts, not indexed. With no admin origins the page
+  // 404s under the default policy.
+  const blockPreview =
+    BLOCK_PREVIEW_ADMIN_ORIGINS.length > 0 && pathname === BLOCK_PREVIEW_PATH;
+  const restricted =
+    blockPreview || isRestrictedPath(request.nextUrl.pathname, RESTRICTED_PREFIXES);
   const nonce = restricted ? btoa(crypto.randomUUID()) : undefined;
   const csp = buildStorefrontCsp({
     nonce,
@@ -77,6 +100,10 @@ export function middleware(request: NextRequest) {
     restricted,
     connectExtra: CONNECT_EXTRA,
     imgExtra: IMG_EXTRA,
+    ...(blockPreview && {
+      frameAncestors: BLOCK_PREVIEW_ADMIN_ORIGINS,
+      formAction: ["'none'"],
+    }),
   });
 
   const requestHeaders = new Headers(request.headers);
@@ -84,13 +111,30 @@ export function middleware(request: NextRequest) {
   // nonce for its own inline scripts -- no separate x-nonce header.
   requestHeaders.set('content-security-policy', csp);
 
+  // Cart deep link: hand the raw path and query (as sent, not reserialized) to
+  // the read-only confirmation page. Never trust an inbound copy of the header.
+  requestHeaders.delete(CART_INTENT_TARGET_HEADER);
+  const cartDeepLink = pathname === CART_DEEP_LINK_PATH;
+  if (cartDeepLink) {
+    const raw = new URL(request.url);
+    requestHeaders.set(CART_INTENT_TARGET_HEADER, `${raw.pathname}${raw.search}`);
+  }
+
   const response = NextResponse.next({
     request: { headers: requestHeaders },
   });
   response.headers.set('Content-Security-Policy', csp);
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  response.headers.set('X-Frame-Options', 'SAMEORIGIN');
+  if (blockPreview) {
+    // CSP frame-ancestors carries the admin origins; X-Frame-Options cannot.
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  } else {
+    response.headers.set('X-Frame-Options', 'SAMEORIGIN');
+  }
+  if (cartDeepLink) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
 
   // Geo country for cart market resolution (Vercel / Cloudflare edge headers).
   // Client reads this cookie when no explicit market picker selection exists.
@@ -98,8 +142,9 @@ export function middleware(request: NextRequest) {
     request.headers.get('x-vercel-ip-country') ??
     request.headers.get('cf-ipcountry');
   const geoCountry = normalizeCountryCode(geoRaw);
-  // Skip edge placeholders: XX = unknown, T1 = Tor exit.
-  if (geoCountry && geoCountry !== 'XX' && geoCountry !== 'T1') {
+  // Skip edge placeholders: XX = unknown, T1 = Tor exit. The block preview
+  // sets no cookies.
+  if (!blockPreview && geoCountry && geoCountry !== 'XX' && geoCountry !== 'T1') {
     response.cookies.set(GEO_COUNTRY_COOKIE, geoCountry, {
       path: '/',
       sameSite: 'lax',

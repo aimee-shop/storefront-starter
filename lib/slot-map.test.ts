@@ -7,7 +7,6 @@ import {
 } from './slot-map';
 
 const EXPECTED_IDS: SlotId[] = [
-  'promo-bar',
   'homepage-hero',
   'homepage-featured',
   'homepage-values',
@@ -19,17 +18,12 @@ const EXPECTED_IDS: SlotId[] = [
 ];
 
 describe('SLOT_MAP', () => {
-  it('locks the nine v1 slotIds from the content-architecture table', () => {
+  it('locks the eight remaining slotIds from the content architecture', () => {
     expect([...SLOT_IDS].sort()).toEqual([...EXPECTED_IDS].sort());
-    expect(new Set(SLOT_IDS).size).toBe(9);
+    expect(new Set(SLOT_IDS).size).toBe(8);
   });
 
   it('matches live CMS fetches for entry-backed slots', () => {
-    expect(slotEntrySource('promo-bar')).toEqual({
-      collection: 'promo-bar',
-      slug: 'default',
-    });
-    expect(SLOT_MAP['promo-bar'].payload).toBe('fields');
     expect(slotEntrySource('homepage-hero')).toEqual({
       collection: 'page',
       slug: 'homepage-hero',

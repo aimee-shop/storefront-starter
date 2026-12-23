@@ -4,8 +4,8 @@ import { useState, useTransition } from 'react';
 import {
   removePaymentMethodAction,
   setDefaultPaymentMethodAction,
-} from '@/app/account/payment-methods/actions';
-import type { SavedPaymentMethod } from '@/app/account/payment-methods/types';
+} from '@/app/(storefront)/account/payment-methods/actions';
+import type { SavedPaymentMethod } from '@/app/(storefront)/account/payment-methods/types';
 import {
   paymentMethodExpiryLabel,
   paymentMethodLabel,

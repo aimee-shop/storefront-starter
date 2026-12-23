@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { fetchBlockProducts } from '@/lib/block-products';
+import { getStorefrontTheme } from '@/lib/store-config';
 import { resolveSlot } from '@/lib/resolve-slot';
-import { StorefrontBlockRenderer } from '@/components/blocks/BlockPage';
+import { CmsBlocks } from '@/components/cms/CmsBlocks';
 import type { Block } from '@aimee.shop/blocks';
 import { toBlocks } from '@/lib/to-blocks';
 
@@ -13,27 +13,25 @@ export async function HeroBanner() {
   }
 
   if (cmsBlocks?.length) {
-    const products = await fetchBlockProducts(cmsBlocks);
     return (
       <section>
-        <StorefrontBlockRenderer blocks={cmsBlocks} products={products} />
+        <CmsBlocks blocks={cmsBlocks} />
       </section>
     );
   }
 
-  // Static fallback hero
+  const { branding } = await getStorefrontTheme();
   return (
     <section className="bg-[var(--color-dark)] text-white">
-      <div className="mx-auto max-w-7xl px-4 py-24 text-center sm:px-6 sm:py-32 lg:px-8 lg:py-40">
+      <div className="mx-auto max-w-storefront px-4 py-24 text-center wrap-anywhere sm:px-6 sm:py-32 lg:px-8 lg:py-40">
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-          Engineered for
-          <br />
-          modern living
+          {branding.storeName || 'Shop'}
         </h1>
-        <p className="mx-auto mt-6 max-w-2xl text-lg text-gray-300 sm:text-xl">
-          Premium products designed with precision, built to last, and delivered
-          with care. Experience the difference quality makes.
-        </p>
+        {branding.tagline && (
+          <p className="mx-auto mt-6 max-w-2xl text-lg text-gray-300 sm:text-xl">
+            {branding.tagline}
+          </p>
+        )}
         <div className="mt-8">
           <Link
             href="/products"

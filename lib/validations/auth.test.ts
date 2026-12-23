@@ -67,21 +67,12 @@ describe('signUpSchema', () => {
 });
 
 describe('resetPasswordSchema', () => {
-  const valid = {
-    email: 'shopper@example.com',
-    confirmationCode: '123456',
-    newPassword: POLICY_PASSWORD,
-  };
-
   it('accepts a new password that meets the Cognito pool policy', () => {
-    expect(resetPasswordSchema.safeParse(valid).success).toBe(true);
+    expect(resetPasswordSchema.safeParse({ newPassword: POLICY_PASSWORD }).success).toBe(true);
   });
 
   it('rejects a min-8 password missing upper, number, and symbol', () => {
-    const result = resetPasswordSchema.safeParse({
-      ...valid,
-      newPassword: WEAK_PASSWORD,
-    });
+    const result = resetPasswordSchema.safeParse({ newPassword: WEAK_PASSWORD });
     expect(result.success).toBe(false);
   });
 });

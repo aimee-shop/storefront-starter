@@ -1,7 +1,16 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 /** Form-level error alert shown above auth form fields. */
-export function FormAlert({ message }: { message: string | null }) {
+export function FormAlert({
+  message,
+  children,
+}: {
+  message: string | null;
+  /** Shown after the message, for example a button that resolves it. */
+  children?: ReactNode;
+}) {
   if (!message) return null;
   return (
     <div
@@ -9,6 +18,7 @@ export function FormAlert({ message }: { message: string | null }) {
       className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
     >
       {message}
+      {children}
     </div>
   );
 }

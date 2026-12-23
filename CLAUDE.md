@@ -9,6 +9,8 @@ the template ships no placeholder name.
 - Prefer configuration and content over code. Products, pages, theming, and store
   settings are managed through the Aimee admin and CMS. Only write code when the
   platform cannot express the requirement.
+- Merchant copy, media, and editor-controlled layout belong in the CMS without
+  duplicate storefront fallbacks. Keep interface wording and storefront logic in code.
 - Use the `aimee` MCP server (provided by the `aimee` Claude Code plugin, or the
   project `.mcp.json` if the plugin is not installed) for platform docs, SDK method
   lookups, and store operations.
@@ -167,7 +169,8 @@ import { cn } from '@/lib/utils';
 - NO `any` types, NO `as any` casting, NO `@ts-ignore`
 - Tailwind + shadcn/ui for all styling (no MUI, no CSS-in-JS, no CSS Modules)
 - shadcn/ui for all interactive primitives (no custom dropdowns, modals, sheets)
-- @aimee.shop/blocks for CMS content rendering (do not write custom block renderers)
+- Use @aimee.shop/blocks to render CMS content. Do not reimplement a suitable
+  built-in block; registered `custom:*` types with a deployed renderer are allowed.
 - Mobile-first responsive design (every component must work at 375px)
 
 ---
@@ -180,11 +183,14 @@ app/page.tsx                -- Homepage
 app/error.tsx               -- Root error boundary (catalog/list fetch failures land here)
 app/not-found.tsx           -- Global 404 page (detail pages map NotFoundError here)
 app/globals.css             -- Tailwind + shadcn theme tokens + brand tokens + @aimee.shop/blocks theme
-lib/config.ts               -- Central env access (server-only; sole process.env reader)
+lib/config.ts               -- Server-only environment config
+lib/public-config.ts        -- Public store ID shared by server and browser
 lib/sdk.ts                  -- Server-side SDK initialization
 lib/store-config.ts         -- Store identity + theme settings fetch (300s data cache)
 lib/theme.ts                -- Theme resolution, validation, CSS overrides
 lib/utils.ts                -- cn() utility for conditional class merging
+lib/cart-intent/             -- Cart deep link and CTA add-to-cart server logic (docs/cart-deep-links.md)
+lib/cart-analytics.ts       -- onCartAdd host analytics hook
 components/ui/              -- shadcn/ui components (auto-generated, do not manually edit)
 components.json              -- shadcn/ui configuration
 ```

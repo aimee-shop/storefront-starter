@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { ProductReviewsPayload } from '@/lib/product-reviews';
 
-vi.mock('@/app/products/[slug]/review-actions', () => ({
+vi.mock('@/app/(storefront)/products/[slug]/review-actions', () => ({
   getReviewSessionAction: vi.fn(async () => ({ signedIn: false })),
   loadProductReviewsAction: vi.fn(),
   submitProductReviewAction: vi.fn(),
@@ -25,7 +25,7 @@ vi.mock('next/link', () => ({
 }));
 
 import { ProductReviews } from './ProductReviews';
-import { getReviewSessionAction } from '@/app/products/[slug]/review-actions';
+import { getReviewSessionAction } from '@/app/(storefront)/products/[slug]/review-actions';
 
 const emptyPayload: ProductReviewsPayload = {
   list: { reviews: [], total: 0, page: 1, limit: 10 },

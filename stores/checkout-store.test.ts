@@ -7,7 +7,7 @@ const createSessionMock = vi.fn();
 const createCustomerMock = vi.fn();
 const calculateTotalsMock = vi.fn();
 
-vi.mock('@/app/checkout/actions', () => ({
+vi.mock('@/app/(storefront)/checkout/actions', () => ({
   prepareCheckoutPayment: (...args: unknown[]) =>
     createIntentMock(...args),
   completeCheckoutSession: (...args: unknown[]) => completeMock(...args),

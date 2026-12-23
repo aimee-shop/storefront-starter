@@ -36,3 +36,11 @@ export function isValidPaymentIntent(
     isReusablePaymentIntent(intent.status)
   );
 }
+
+/** Checkout session ids are UUIDs; anything else never reaches a secret-key call. */
+const CHECKOUT_SESSION_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isCheckoutSessionId(value: string): boolean {
+  return CHECKOUT_SESSION_ID.test(value);
+}

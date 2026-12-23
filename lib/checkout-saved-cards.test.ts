@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SavedPaymentMethod } from '@/app/account/payment-methods/types';
+import type { SavedPaymentMethod } from '@/app/(storefront)/account/payment-methods/types';
 import { checkoutSavedCards } from '@/lib/checkout-saved-cards';
 
 function method(overrides: Partial<SavedPaymentMethod>): SavedPaymentMethod {

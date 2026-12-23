@@ -1,4 +1,7 @@
-import type { UpdateShippingAddressDto } from '@aimee.shop/sdk';
+import type {
+  UpdateBillingAddressDto,
+  UpdateShippingAddressDto,
+} from '@aimee.shop/sdk';
 
 export const DEFAULT_COUNTRY = 'US';
 
@@ -475,9 +478,9 @@ export type ShippingAddressInput = {
   phone?: string;
 };
 
-export function toShippingAddressPayload(
+export function toBillingAddressPayload(
   values: ShippingAddressInput
-): UpdateShippingAddressDto {
+): UpdateBillingAddressDto {
   const resolved = resolveCountry(values.country);
   if (!resolved) {
     throw new Error('Enter a valid country');
@@ -501,6 +504,11 @@ export function toShippingAddressPayload(
     countryName: resolved.countryName,
     state: subdivision?.state ?? (trimmedState || undefined),
     stateName: subdivision?.stateName ?? (trimmedState || undefined),
-    useForBilling: true,
   };
+}
+
+export function toShippingAddressPayload(
+  values: ShippingAddressInput
+): UpdateShippingAddressDto {
+  return { ...toBillingAddressPayload(values), useForBilling: true };
 }

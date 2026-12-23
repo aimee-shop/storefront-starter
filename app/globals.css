@@ -159,6 +159,7 @@ body {
 }
 
 @theme inline {
+  --container-storefront: var(--max-width, 80rem);
   --font-sans: var(--font-sans);
   --font-heading: var(--font-heading);
   --color-brand-secondary: var(--color-secondary);

@@ -23,7 +23,7 @@ const CARD_ELEMENT_OPTIONS = {
     },
     invalid: { color: '#dc2626', iconColor: '#dc2626' },
   },
-  // Postal code already collected on the shipping address step.
+  // Postal code already collected on the address step.
   hidePostalCode: true,
 };
 

@@ -5,7 +5,7 @@ import type { StorefrontAddress } from '@aimee.shop/sdk';
 import {
   deleteAddressAction,
   setDefaultAddressAction,
-} from '@/app/account/addresses/actions';
+} from '@/app/(storefront)/account/addresses/actions';
 import { canSetDefault, isDefaultForType } from '@/lib/address-book';
 import {
   ADDRESS_TYPE_LABELS,

@@ -1,7 +1,9 @@
 /** Stable fixture IDs shared by mock API + smoke assertions. */
 
 export const FIXTURE = {
+  cacheWebhookSecret: 'fake-e2e-webhook-secret',
   storeId: 'store-e2e-1',
+  storeName: 'ExampleStoreWithALongName',
   tenantId: 'tenant-e2e-1',
   productId: 'prod-e2e-1',
   productSlug: 'e2e-smoke-widget',
@@ -10,7 +12,7 @@ export const FIXTURE = {
   cartId: 'cart-e2e-1',
   guestToken: 'guest-tok-e2e-1',
   lineItemId: 'line-e2e-1',
-  checkoutId: 'chk-e2e-1',
+  checkoutId: '00000000-0000-4000-8000-0000000000c1',
   shippingRateId: 'rate-e2e-standard',
   customerId: 'cust-e2e-1',
   customerEmail: 'e2e@example.com',

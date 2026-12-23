@@ -17,6 +17,7 @@ function baseProduct(): Product {
     productType: 'good',
     isEnabled: true,
     isAvailable: true,
+    isUnlisted: false,
     isBackorderedAllowed: false,
     isInventoryTracked: true,
     isGoogleCheckoutEligible: false,

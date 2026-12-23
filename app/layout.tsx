@@ -1,12 +1,6 @@
 import type { Metadata } from 'next';
-import { Header } from '@/components/layout/Header';
-import { PromoBar } from '@/components/layout/PromoBar';
-import { Footer } from '@/components/layout/Footer';
-import { AppScriptMounts } from '@/components/apps/AppScriptMounts';
 import { getStorefrontTheme } from '@/lib/store-config';
-import { getEnabledStoreMarkets } from '@/lib/store-markets';
 import { config } from '@/lib/config';
-import { getAiDiscoveryJsonLd } from '@/lib/ai-discovery';
 import { isSandboxNoindex } from '@/lib/robots-policy';
 import './globals.css';
 import '@aimee.shop/blocks/styles.css';
@@ -15,15 +9,16 @@ import { cn } from '@/lib/utils';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-sans' });
 // Heading face from the brand standard; globals.css builds --font-heading on it.
+// Variable font: no weight list (Turbopack rejects multi-weight queries here).
 const quicksand = Quicksand({
   subsets: ['latin'],
-  weight: ['500', '600'],
   variable: '--font-quicksand',
 });
 
 export async function generateMetadata(): Promise<Metadata> {
   const theme = await getStorefrontTheme();
-  const { storeName, tagline, ogImage, faviconUrl } = theme.branding;
+  const { storeName, tagline, logo } = theme.branding;
+  const { ogImageUrl, faviconUrl } = logo;
 
   return {
     // Resolves relative canonical/og URLs below and on child pages. A relative
@@ -37,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: { template: `%s | ${storeName}`, default: storeName },
     }),
     ...(tagline && { description: tagline }),
-    ...(ogImage && { openGraph: { images: [ogImage] } }),
+    ...(ogImageUrl && { openGraph: { images: [ogImageUrl] } }),
     // Default icon/favicon live under app/ (file conventions). Theme branding
     // may override with an absolute faviconUrl when the merchant sets one.
     ...(faviconUrl
@@ -52,16 +47,16 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+/**
+ * Document and theme only (fonts, theme CSS). Shopper chrome lives in
+ * StorefrontShell so the block preview route renders with the theme alone.
+ */
 export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [theme, markets, jsonLd] = await Promise.all([
-    getStorefrontTheme(),
-    getEnabledStoreMarkets(),
-    getAiDiscoveryJsonLd(),
-  ]);
+  const theme = await getStorefrontTheme();
   const useDefaultFont = !theme.fontUrl;
 
   return (
@@ -78,25 +73,8 @@ export default async function RootLayout({
         {theme.fontUrl && (
           <link rel="stylesheet" href={theme.fontUrl} />
         )}
-        {jsonLd && (
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-          />
-        )}
       </head>
-      <body className="flex min-h-screen flex-col">
-        <PromoBar />
-        <Header
-          storeName={theme.branding.storeName}
-          logoUrl={theme.branding.logoUrl}
-          logoAlt={theme.branding.logoAltText}
-          markets={markets}
-        />
-        <main className="flex-1">{children}</main>
-        <Footer branding={theme.branding} />
-        <AppScriptMounts />
-      </body>
+      <body className="flex min-h-screen flex-col">{children}</body>
     </html>
   );
 }

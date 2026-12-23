@@ -237,6 +237,28 @@ describe('resolveTheme', () => {
     expect(theme.cssOverrides).toBe('');
   });
 
+  it('[BRDX-06] reads logo, favicon and og image from branding.logo.* and defaults the logo when unset', () => {
+    const themed = resolveTheme({
+      branding: {
+        logo: {
+          light: { url: 'https://cdn.example.com/logo.svg', alt: 'Hat' },
+          favicon: { url: 'https://cdn.example.com/fav.ico' },
+          ogImage: { url: 'https://cdn.example.com/og.png' },
+        },
+      },
+    });
+    expect(themed.branding.logo).toEqual({
+      url: 'https://cdn.example.com/logo.svg',
+      alt: 'Hat',
+      faviconUrl: 'https://cdn.example.com/fav.ico',
+      ogImageUrl: 'https://cdn.example.com/og.png',
+    });
+
+    const unset = resolveTheme({ branding: {} });
+    expect(unset.branding.logo.url).toBe('/brand/aimee-logo-horizontal-onlight.svg');
+    expect(unset.branding.logo.alt).toBe('Aimee');
+  });
+
   it('keeps valid overrides and falls back field by field', () => {
     const themed = resolveTheme({
       colors: {
@@ -257,10 +279,11 @@ describe('resolveTheme', () => {
       branding: {
         storeName: 'Hat Co',
         tagline: 'Hats',
-        logoUrl: '/logo.svg',
-        logoAltText: 'Hat',
-        faviconUrl: '/fav.ico',
-        ogImage: '/og.png',
+        logo: {
+          light: { url: 'https://cdn.example.com/logo.svg', alt: 'Hat' },
+          favicon: { url: 'https://cdn.example.com/fav.ico' },
+          ogImage: { url: 'https://cdn.example.com/og.png' },
+        },
         socialLinks: { instagram: 'https://instagram.com/hat' },
       },
     });

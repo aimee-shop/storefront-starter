@@ -55,7 +55,7 @@ vi.mock('@/stores/checkout-store', () => {
 });
 
 import { CheckoutPaymentStep } from '@/components/checkout/CheckoutPaymentStep';
-import type { SavedPaymentMethod } from '@/app/account/payment-methods/types';
+import type { SavedPaymentMethod } from '@/app/(storefront)/account/payment-methods/types';
 
 const savedCard: SavedPaymentMethod = {
   id: 'vault-1',

@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import {
   attachPaymentMethodAction,
   createSetupIntentAction,
-} from '@/app/account/payment-methods/actions';
+} from '@/app/(storefront)/account/payment-methods/actions';
 import type { ConfirmSetupFn } from '@/components/account/AddCardPaymentForm';
 import { FormAlert } from '@/components/account/FormAlert';
 import { Button } from '@/components/ui/button';

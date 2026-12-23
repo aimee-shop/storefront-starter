@@ -3,6 +3,7 @@ import {
   MemoryCheckoutTokenStore,
   type AimeeStorefrontClient,
 } from '@aimee.shop/sdk/storefront';
+import { publicStoreId } from './public-config';
 
 // Client-side counterpart to lib/sdk.ts. No lib/config.ts here -- that module is
 // server-only; NEXT_PUBLIC_ vars are inlined into the browser bundle at build time.
@@ -28,7 +29,7 @@ export function getStorefront(): AimeeStorefrontClient {
     }
     client = createStorefrontClient({
       publishableKey,
-      storeId: process.env.NEXT_PUBLIC_STORE_ID,
+      storeId: publicStoreId,
       baseUrl: process.env.NEXT_PUBLIC_CORE_API_URL,
       checkoutTokenStore,
     });
