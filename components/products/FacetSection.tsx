@@ -14,7 +14,7 @@ interface FacetSectionProps {
 
 export function FacetSection({ field, label, options, counts, selected }: FacetSectionProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const searchParams = useSearchParams() ?? new URLSearchParams();
   const [open, setOpen] = useState(selected.length > 0);
 
   function toggleValue(value: string) {

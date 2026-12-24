@@ -23,8 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     // Resolves relative canonical/og URLs below and on child pages. A relative
     // canonical resolves against this base, NOT the current pathname, so each
-    // indexable page sets its own; this '/' is the homepage's (app/page.tsx
-    // has no metadata export of its own).
+    // indexable page sets its own.
     metadataBase: new URL(config.siteUrl),
     alternates: { canonical: '/' },
     // No store name or tagline: pages keep their own title, no description.

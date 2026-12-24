@@ -18,7 +18,7 @@ Stack: Next.js 16 (App Router), Tailwind CSS 4, shadcn/ui, `@aimee.shop/sdk`,
 Get the template (no account or npm token needed):
 
 - Repository: https://github.com/aimee-shop/storefront-starter
-- Versioned tarball: https://github.com/aimee-shop/storefront-starter/archive/refs/tags/v0.2.1.tar.gz
+- Versioned tarball: https://github.com/aimee-shop/storefront-starter/archive/refs/tags/v0.3.0.tar.gz
 
 ## Quick start
 
@@ -37,8 +37,8 @@ cp .env.example .env.local
 Or unpack a tagged tarball:
 
 ```bash
-curl -fsSL https://github.com/aimee-shop/storefront-starter/archive/refs/tags/v0.2.1.tar.gz | tar -xz
-cd storefront-starter-0.2.1
+curl -fsSL https://github.com/aimee-shop/storefront-starter/archive/refs/tags/v0.3.0.tar.gz | tar -xz
+cd storefront-starter-0.3.0
 ```
 
 `npm install` uses the public npm registry. No `NPM_TOKEN` and no private
@@ -202,7 +202,7 @@ diff stays small:
 ```bash
 git remote add upstream https://github.com/aimee-shop/storefront-starter.git
 git fetch upstream --tags
-git merge v0.2.1
+git merge v0.3.0
 ```
 
 The GitHub repository is a published copy of the template and does not take

@@ -9,7 +9,9 @@
  * - Search engine crawlers need JSON-LD in the initial HTML response
  */
 
+import { unstable_cache } from 'next/cache';
 import { config } from './config';
+import { sdk } from './sdk';
 
 interface AiDiscoveryResponse {
   jsonLd?: Record<string, unknown>;
@@ -54,3 +56,10 @@ export async function getAiDiscoveryJsonLd(): Promise<Record<string, unknown> | 
     return null;
   }
 }
+
+/** The published llms.txt, or null when the store has not published one. */
+export const getCachedLlmsTxt = unstable_cache(
+  async (): Promise<string | null> => sdk.storefront.aiDiscovery.getLlmsTxt(config.storeId),
+  ['llms-txt', config.coreApiUrl ?? '', config.storeId ?? ''],
+  { revalidate: 3600 },
+);

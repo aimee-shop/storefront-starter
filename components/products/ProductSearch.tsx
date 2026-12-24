@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 
 export function ProductSearch() {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const searchParams = useSearchParams() ?? new URLSearchParams();
   const currentQuery = searchParams.get('q') ?? '';
 
   function handleSearch(value: string) {

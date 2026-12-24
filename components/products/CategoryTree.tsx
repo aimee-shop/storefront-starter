@@ -16,7 +16,7 @@ interface CategoryTreeProps {
 
 export function CategoryTree({ categories }: CategoryTreeProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const searchParams = useSearchParams() ?? new URLSearchParams();
   const currentCategory = searchParams.get('category') ?? '';
 
   function selectCategory(slug: string | null) {

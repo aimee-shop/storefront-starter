@@ -1,4 +1,5 @@
 import 'server-only';
+import { staffHeaders } from './staff-pass';
 
 import { BlockList, isIP } from 'node:net';
 import { headers } from 'next/headers';
@@ -49,6 +50,7 @@ export async function shopperHeaders(): Promise<Record<string, string>> {
   const address = await shopperIp();
   return {
     'x-aimee-shopper': '1',
+    ...staffHeaders((await headers()).get('cookie')),
     ...(address ? { 'x-aimee-shopper-ip': address } : {}),
   };
 }
@@ -56,6 +58,7 @@ export async function shopperHeaders(): Promise<Record<string, string>> {
 /** Per request, so a checkout token cannot carry over to another shopper. */
 export async function shopperSdk(accessToken?: string | null, cartToken?: string | null) {
   if (!config.apiKey?.startsWith('sk_')) throw new Error('A store secret key is required');
+  const staff = staffHeaders((await headers()).get('cookie'));
   return new AimeeSDK({
     apiKey: config.apiKey,
     coreApiUrl: config.coreApiUrl,
@@ -63,11 +66,12 @@ export async function shopperSdk(accessToken?: string | null, cartToken?: string
     shopperIp: await shopperIp(),
     onRequest(request) {
       const scoped = request;
-      if (!accessToken && !cartToken) return scoped;
+      if (!accessToken && !cartToken && !Object.keys(staff).length) return scoped;
       return {
         ...scoped,
         headers: {
           ...scoped.headers,
+          ...staff,
           ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
           ...(cartToken ? { 'x-cart-token': cartToken } : {}),
         },

@@ -1,3 +1,4 @@
+import { staffHeaders } from './staff-pass';
 import {
   createStorefrontClient,
   type AimeeStorefrontClient,
@@ -23,6 +24,10 @@ export function getStorefront(): AimeeStorefrontClient {
     }
     client = createStorefrontClient({
       publishableKey,
+      onRequest: (request) => ({
+        ...request,
+        headers: { ...request.headers, ...staffHeaders(typeof document === 'undefined' ? null : document.cookie) },
+      }),
       storeId: publicStoreId,
       baseUrl: process.env.NEXT_PUBLIC_CORE_API_URL,
       checkoutTokenStore,

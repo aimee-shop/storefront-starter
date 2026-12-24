@@ -1,3 +1,4 @@
+import { availabilityResponse } from '@/lib/store-availability';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import cspOriginsSnapshot from '@/lib/apps/csp/app-script-origins.generated.json';
@@ -16,6 +17,7 @@ import {
 import { CART_DEEP_LINK_PATH } from '@aimee.shop/sdk/storefront';
 import { RESET_LINK_START_PATH } from '@/lib/reset-link';
 import { CART_INTENT_TARGET_HEADER } from '@/lib/cart-intent/target';
+import { redirectKeepingQuery } from '@/lib/redirect-keeping-query';
 
 /**
  * Per-request CSP with nonce. Edge-safe: app script origins come from a
@@ -76,7 +78,7 @@ const IMG_EXTRA = imgExtra();
 // Admin origins for the custom block preview, from the Aimee API URL.
 const BLOCK_PREVIEW_ADMIN_ORIGINS = blockPreviewAdminOrigins(process.env.NEXT_PUBLIC_CORE_API_URL);
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const pathname = normalizePathname(request.nextUrl.pathname);
   // Block preview status: public JSON with its own headers from the package
   // handler. No CSP, frame or cookie handling applies.
@@ -84,6 +86,19 @@ export function middleware(request: NextRequest) {
   // The emailed reset link only redirects, and sets its own Referrer-Policy so
   // the token in its address is not sent on.
   if (pathname === RESET_LINK_START_PATH) return NextResponse.next();
+  if (
+    !pathname.startsWith('/api/') &&
+    !pathname.startsWith('/.well-known/') &&
+    !/^\/brand\/[^/]+\.(svg|png)$/.test(pathname) &&
+    pathname !== '/apps-fixtures/reference-script.js' &&
+    pathname !== BLOCK_PREVIEW_PATH
+  ) {
+    const unavailable = await availabilityResponse(request);
+    if (unavailable) return unavailable;
+    if (pathname === '/maintenance-view') return new NextResponse(null, { status: 404 });
+  }
+  const redirected = await redirectKeepingQuery(request);
+  if (redirected) return redirected;
 
   // Block preview page: framable only by the admin origins for this API URL,
   // strict nonce'd scripts with no app script origins (the route is
@@ -156,8 +171,7 @@ export function middleware(request: NextRequest) {
   return response;
 }
 
+// Every document goes through the gate before ISR or a CDN cache hit.
 export const config = {
-  matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|js|css|map)$).*)',
-  ],
+  matcher: ['/((?!_next/static|_next/image).*)'],
 };

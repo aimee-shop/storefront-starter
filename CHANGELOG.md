@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.3.0
+
+- Maintenance mode: while it is on in admin, every page returns 503 with the published maintenance page, or the store's message when there is none. The check runs before cached pages are served and is repeated every 30 seconds. Staff open the site from admin with an eight-hour pass (`app/api/staff-view/route.ts`, `lib/store-availability.ts`, `pages/maintenance-view.tsx`).
+- Search: products, categories, blog posts and CMS pages marked "Hide from search engines" send a noindex tag, and the sitemap leaves them out. The sitemap is built by `buildSitemap` from `@aimee.shop/sdk/storefront`; a CMS page route is listed only when its entry is published.
+- Search: a CMS entry's canonical URL set in admin is used on its page.
+- Redirects set in admin apply to addresses with no page. A saved 301 is sent as 308 and a saved 302 as 307.
+- `/llms.txt` serves the published file unchanged; the Theme Presets section is gone.
+- The not-found page inside the storefront shows one header and footer instead of two.
+
 ## 0.2.1
 
 - Server requests for a shopper (cart, checkout, account, reviews) go through `lib/shopper-sdk.ts`. It uses `AIMEE_API_KEY` and passes the visitor's IP address, so rate limits count each shopper and not the whole site. Needs `@aimee.shop/sdk` 0.76.0. The address is known on Vercel only; behind Cloudflare or on another host the per-address limit does not apply.

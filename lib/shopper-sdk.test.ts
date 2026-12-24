@@ -19,9 +19,23 @@ describe('server shopper calls', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     create.mockClear();
+    incoming.delete('cookie');
     incoming.delete('x-vercel-forwarded-for');
     incoming.delete('x-forwarded-for');
     incoming.delete('cf-connecting-ip');
+  });
+
+  it('[STAV-59] carries the staff credential on server shopper calls', async () => {
+    incoming.set('cookie', 'other=1; __Host-aimee-staff=pass');
+    expect(await shopperHeaders()).toMatchObject({ 'X-Aimee-Staff-Pass': 'pass' });
+    await shopperSdk('account', 'cart');
+    const { onRequest } = create.mock.calls[0][0];
+    expect(onRequest({ headers: { 'X-Checkout-Token': 'checkout' } }).headers).toMatchObject({
+      'X-Aimee-Staff-Pass': 'pass',
+      'X-Checkout-Token': 'checkout',
+      'x-cart-token': 'cart',
+      Authorization: 'Bearer account',
+    });
   });
 
   it('[SFSRV-04] ignores forged Cloudflare and forwarding headers on direct requests', async () => {

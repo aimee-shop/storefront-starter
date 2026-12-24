@@ -27,7 +27,7 @@ interface ProductSortProps {
 
 export function ProductSort({ showRelevance }: ProductSortProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const searchParams = useSearchParams() ?? new URLSearchParams();
   const defaultSort = showRelevance ? 'relevance' : 'newest';
   const currentSort = searchParams.get('sort') ?? defaultSort;
 

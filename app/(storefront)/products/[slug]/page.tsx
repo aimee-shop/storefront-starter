@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import { NotFoundError } from '@aimee.shop/sdk';
 import { sdk } from '@/lib/sdk';
 import { formatListedPrice, formatPrice, priceRangeSpans } from '@/lib/format';
@@ -19,6 +18,8 @@ import {
 import { toProductDetail } from '@/lib/catalog-view';
 import { ProductDescription } from '@/components/products/ProductDescription';
 import { htmlToText } from '@/lib/html-to-text';
+import { redirectOrNotFound } from '@/lib/redirect-or-not-found';
+import { noindexMetadata } from '@/lib/seo-metadata';
 
 const AVAILABILITY_DOT: Record<Exclude<AvailabilityState, 'unknown'>, string> = {
   'in-stock': 'bg-green-500',
@@ -57,6 +58,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
         product.metaDescription ??
         (htmlToText(product.description ?? '') || `Shop ${product.name}.`),
       alternates: { canonical: `/products/${slug}` },
+      ...noindexMetadata(product.isNoindex),
     };
   } catch {
     return { title: 'Product' };
@@ -73,9 +75,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     });
     product = toProductDetail(response);
   } catch (error) {
-    // Only a genuine 404 becomes the not-found page; outages and other
-    // failures propagate to the root error boundary.
-    if (error instanceof NotFoundError) notFound();
+    // Only a genuine 404 becomes a redirect or the not-found page; outages and
+    // other failures propagate to the root error boundary.
+    if (error instanceof NotFoundError) await redirectOrNotFound(`/products/${slug}`);
     throw error;
   }
 

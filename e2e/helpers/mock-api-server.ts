@@ -450,6 +450,11 @@ export function createMockApiHandler() {
       return;
     }
 
+    if (method === 'GET' && path === '/v1/context') {
+      sendJson(res, 200, { storeId: FIXTURE.storeId });
+      return;
+    }
+
     if (method === 'GET' && path === '/v1/stores/default') {
       sendJson(res, 200, {
         id: FIXTURE.storeId,

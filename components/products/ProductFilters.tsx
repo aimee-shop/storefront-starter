@@ -29,7 +29,7 @@ export function ProductFilters({
   activeFacets,
 }: ProductFiltersProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const searchParams = useSearchParams() ?? new URLSearchParams();
   const currentSale = searchParams.get('sale') === 'true';
 
   function toggleSale() {

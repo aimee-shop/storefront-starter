@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { cache } from 'react';
 import { sdk } from '@/lib/sdk';
 import { ProductGrid } from '@/components/products/ProductGrid';
 import { ProductSort } from '@/components/products/ProductSort';
@@ -12,11 +13,19 @@ import { Separator } from '@/components/ui/separator';
 import type { Category, SearchFacet } from '@aimee.shop/sdk';
 import type { StorefrontProduct } from '@/components/products/ProductCard';
 import { searchItemToProduct, toStorefrontProduct } from '@/lib/catalog-view';
+import { noindexMetadata } from '@/lib/seo-metadata';
+
+// One categories read per request, shared by the head and the filters.
+const getCategoryTree = cache(() => sdk.categories.getTree());
 
 export async function generateMetadata({ searchParams }: ProductsPageProps): Promise<Metadata> {
   const params = await searchParams;
   const categorySlug = typeof params.category === 'string' ? params.category : undefined;
+  // A failed read leaves the head without the category's noindex.
+  const tree = categorySlug ? await getCategoryTree().catch(() => []) : [];
+  const category = categorySlug ? findCategory(tree, categorySlug) : undefined;
   return {
+    ...noindexMetadata(category?.isNoindex),
     title: 'Shop All Products',
     description: 'Browse our full collection of quality products.',
     // Category-filtered views are first-class crawl targets (listed in the
@@ -87,7 +96,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   // that surfaces as a root error boundary digest and floods the console when
   // every nav Link prefetches this route.
   const [categoriesResult, facetsResult] = await Promise.allSettled([
-    sdk.categories.getTree(),
+    getCategoryTree(),
     sdk.facets.getOptions(),
   ]);
   const categories: FindableCategoryNode[] =
@@ -183,7 +192,7 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
 
   // Find category name for active filters display
   const activeCategoryName = categorySlug
-    ? findCategoryName(categories, categorySlug)
+    ? findCategory(categories, categorySlug)?.name
     : undefined;
 
   return (
@@ -294,17 +303,15 @@ function toCategoryNodes(nodes: Category[]): FindableCategoryNode[] {
   }));
 }
 
-/** Recursively find a category name by slug in a tree */
-function findCategoryName(
-  categories: FindableCategoryNode[],
+/** Recursively find a category by slug in a tree */
+function findCategory<T extends { slug: string; children?: T[] }>(
+  categories: T[],
   slug: string
-): string | undefined {
+): T | undefined {
   for (const cat of categories) {
-    if (cat.slug === slug) return cat.name;
-    if (cat.children) {
-      const found = findCategoryName(cat.children, slug);
-      if (found) return found;
-    }
+    if (cat.slug === slug) return cat;
+    const found = cat.children ? findCategory(cat.children, slug) : undefined;
+    if (found) return found;
   }
   return undefined;
 }

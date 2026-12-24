@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import { NotFoundError } from '@aimee.shop/sdk';
 import type { PublicContentEntry } from '@aimee.shop/sdk';
 import { getCachedPublicContent } from '@/lib/cms-content';
@@ -9,6 +8,8 @@ import { CmsBlocks } from '@/components/cms/CmsBlocks';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { toBlocks } from '@/lib/to-blocks';
+import { redirectOrNotFound } from '@/lib/redirect-or-not-found';
+import { cmsSeoMetadata } from '@/lib/seo-metadata';
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
       openGraph: entry.featuredImageUrl
         ? { images: [{ url: entry.featuredImageUrl }] }
         : undefined,
-      alternates: { canonical: `/blog/${slug}` },
+      ...cmsSeoMetadata(entry.seo, `/blog/${slug}`),
     };
   } catch {
     return { title: 'Blog Post' };
@@ -43,15 +44,15 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params;
 
-  let entry: PublicContentEntry;
+  let entry: PublicContentEntry | undefined;
   try {
     entry = await getCachedPublicContent('blog', slug);
   } catch (error) {
-    // Only a genuine 404 becomes the not-found page; outages and other
-    // failures propagate to the root error boundary.
-    if (error instanceof NotFoundError) notFound();
-    throw error;
+    // Only a genuine 404 becomes a redirect or the not-found page; outages and
+    // other failures propagate to the root error boundary.
+    if (!(error instanceof NotFoundError)) throw error;
   }
+  if (!entry) return redirectOrNotFound(`/blog/${slug}`);
 
   const blocks = toBlocks(entry.blocks);
   return (

@@ -11,7 +11,7 @@ interface ActiveFiltersProps {
 
 export function ActiveFilters({ activeFacets, categoryName }: ActiveFiltersProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const searchParams = useSearchParams() ?? new URLSearchParams();
 
   const hasCategory = searchParams.has('category');
   const hasSale = searchParams.get('sale') === 'true';
