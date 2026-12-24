@@ -1,3 +1,4 @@
+import { addressLines } from '@/lib/address-codes';
 import { shopperSdk } from '@/lib/shopper-sdk';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -54,6 +55,7 @@ export default async function OrderDetailPage({
   }
 
   const shipping = order.shippingAddress;
+  const address = shipping ?? order.billingAddress;
   const currency = order.currency ?? 'USD';
 
   return (
@@ -149,23 +151,13 @@ export default async function OrderDetailPage({
           </dl>
         </section>
 
-        {shipping && (
-          <section className="mt-8" aria-labelledby="order-shipping-heading">
-            <h2 id="order-shipping-heading" className="text-lg font-semibold">
-              Shipping Address
+        {address && (
+          <section className="mt-8" aria-labelledby="order-address-heading">
+            <h2 id="order-address-heading" className="text-lg font-semibold">
+              {shipping ? 'Shipping Address' : 'Billing Address'}
             </h2>
             <address className="mt-4 rounded-lg border p-4 text-sm not-italic leading-relaxed">
-              {(shipping.firstName || shipping.lastName) && (
-                <p>{[shipping.firstName, shipping.lastName].filter(Boolean).join(' ')}</p>
-              )}
-              <p>{shipping.address1}</p>
-              {shipping.address2 && <p>{shipping.address2}</p>}
-              <p>
-                {[shipping.city, shipping.state, shipping.zip]
-                  .filter(Boolean)
-                  .join(', ')}
-              </p>
-              <p>{shipping.countryName ?? shipping.country}</p>
+              {addressLines(address).map((line, index) => <p key={index}>{line}</p>)}
             </address>
           </section>
         )}

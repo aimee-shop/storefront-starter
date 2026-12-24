@@ -10,6 +10,7 @@ import {
   useStripe,
   useElements,
 } from '@stripe/react-stripe-js';
+import { useCheckoutStore } from '@/stores/checkout-store';
 import { cn } from '@/lib/utils';
 
 const CARD_ELEMENT_OPTIONS = {
@@ -53,6 +54,7 @@ function StripeCardInput({
   disabled?: boolean;
   savedMethodId?: string | null;
 }) {
+  const billing = useCheckoutStore((s) => s.session?.billingAddress);
   const stripe = useStripe();
   const elements = useElements();
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +72,21 @@ function StripeCardInput({
       const paymentMethod = savedMethodId
         ? savedMethodId
         : cardElement
-          ? { card: cardElement }
+          ? {
+              card: cardElement,
+              ...(billing && {
+                billing_details: {
+                  address: {
+                    country: billing.country,
+                    postal_code: billing.zip,
+                    state: billing.state,
+                    city: billing.city,
+                    line1: billing.address1,
+                    line2: billing.address2,
+                  },
+                },
+              }),
+            }
           : null;
       if (!paymentMethod) {
         return { success: false, error: 'Card field not found' };
@@ -118,7 +134,7 @@ function StripeCardInput({
         paymentIntentStatus: status,
       };
     },
-    [stripe, elements, savedMethodId]
+    [stripe, elements, savedMethodId, billing]
   );
 
   useEffect(() => {

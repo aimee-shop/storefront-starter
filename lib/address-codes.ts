@@ -1,7 +1,4 @@
-import type {
-  UpdateBillingAddressDto,
-  UpdateShippingAddressDto,
-} from '@aimee.shop/sdk';
+import type { UpdateShippingAddressDto } from '@aimee.shop/sdk';
 
 export const DEFAULT_COUNTRY = 'US';
 
@@ -371,7 +368,7 @@ const SUBDIVISION_ALIASES: Record<string, Record<string, string>> = {
   },
   CA: {
     pei: 'PE',
-    'newfoundland': 'NL',
+    newfoundland: 'NL',
     quebec: 'QC',
   },
 };
@@ -432,9 +429,7 @@ export function resolveCountry(
   return null;
 }
 
-export function subdivisionsFor(
-  countryCode: string
-): readonly Subdivision[] | null {
+export function subdivisionsFor(countryCode: string): readonly Subdivision[] | null {
   if (countryCode === 'US') return US_STATES;
   if (countryCode === 'CA') return CA_PROVINCES;
   return null;
@@ -478,9 +473,9 @@ export type ShippingAddressInput = {
   phone?: string;
 };
 
-export function toBillingAddressPayload(
+export function toShippingAddressPayload(
   values: ShippingAddressInput
-): UpdateBillingAddressDto {
+): UpdateShippingAddressDto {
   const resolved = resolveCountry(values.country);
   if (!resolved) {
     throw new Error('Enter a valid country');
@@ -492,6 +487,7 @@ export function toBillingAddressPayload(
     : null;
 
   return {
+    useForBilling: true,
     email: values.email,
     firstName: values.firstName,
     lastName: values.lastName,
@@ -507,8 +503,22 @@ export function toBillingAddressPayload(
   };
 }
 
-export function toShippingAddressPayload(
-  values: ShippingAddressInput
-): UpdateShippingAddressDto {
-  return { ...toBillingAddressPayload(values), useForBilling: true };
+export function addressLines(address: {
+  firstName?: string;
+  lastName?: string;
+  address1?: string;
+  address2?: string;
+  city?: string;
+  state?: string;
+  zip?: string;
+  country: string;
+  countryName?: string;
+}): string[] {
+  return [
+    [address.firstName, address.lastName].filter(Boolean).join(' '),
+    address.address1,
+    address.address2,
+    [address.city, address.state, address.zip].filter(Boolean).join(', '),
+    address.countryName ?? address.country,
+  ].filter((line): line is string => Boolean(line?.trim()));
 }

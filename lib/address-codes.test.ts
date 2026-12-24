@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toShippingAddressPayload } from '@/lib/address-codes';
+import { addressLines, toShippingAddressPayload } from '@/lib/address-codes';
 
 const base = {
   email: 'buyer@example.com',
@@ -31,4 +31,12 @@ describe('toShippingAddressPayload', () => {
   it('rejects an unknown country', () => {
     expect(() => toShippingAddressPayload({ ...base, country: 'Narnia' })).toThrow();
   });
+});
+
+it('[CHKOUT-21] renders short billing lines without empty address parts', () => {
+  expect(addressLines({ country: 'US', state: 'ME', zip: '04101' })).toEqual([
+    'ME, 04101',
+    'US',
+  ]);
+  expect(addressLines({ country: 'HK' })).toEqual(['HK']);
 });

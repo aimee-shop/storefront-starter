@@ -3,14 +3,13 @@
 import { useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { CheckoutAddress, StorefrontAddress } from '@aimee.shop/sdk';
+import type { CheckoutSession, StorefrontAddress } from '@aimee.shop/sdk';
 import {
   COUNTRIES,
   DEFAULT_COUNTRY,
   resolveCountry,
   resolveSubdivision,
   subdivisionsFor,
-  toBillingAddressPayload,
   toShippingAddressPayload,
 } from '@/lib/address-codes';
 import {
@@ -42,7 +41,7 @@ function normalizeCountryState(
 }
 
 function defaultsFromSession(
-  address: CheckoutAddress | undefined,
+  address: CheckoutSession['shippingAddress'],
   customerEmail?: string | null
 ): ShippingAddressValues {
   const { country, state } = normalizeCountryState(
@@ -96,11 +95,8 @@ function formatSavedAddressLine(address: StorefrontAddress): string {
 /** Prefer defaults of the kind asked for, then any default, then stable id order. */
 function sortSavedForCheckout(
   addresses: StorefrontAddress[],
-  billingOnly: boolean
 ): StorefrontAddress[] {
-  const [first, second] = billingOnly
-    ? (['isDefaultBilling', 'isDefaultShipping'] as const)
-    : (['isDefaultShipping', 'isDefaultBilling'] as const);
+  const [first, second] = ['isDefaultShipping', 'isDefaultBilling'] as const;
   return [...addresses].sort((a, b) => {
     if (a[first] !== b[first]) return a[first] ? -1 : 1;
     if (a[second] !== b[second]) return a[second] ? -1 : 1;
@@ -109,25 +105,21 @@ function sortSavedForCheckout(
 }
 
 export function ShippingAddressForm({
-  billingOnly = false,
   initialAddress,
   savedAddresses = [],
   customerEmail,
 }: {
-  /** Nothing ships: save the address as the billing address and go to payment. */
-  billingOnly?: boolean;
-  initialAddress?: CheckoutAddress;
+  initialAddress?: CheckoutSession['shippingAddress'];
   savedAddresses?: StorefrontAddress[];
   customerEmail?: string | null;
 }) {
   const updateShippingAddress = useCheckoutStore((s) => s.updateShippingAddress);
-  const updateBillingAddress = useCheckoutStore((s) => s.updateBillingAddress);
   const isLoading = useCheckoutStore((s) => s.isLoading);
   const [formError, setFormError] = useState<string | null>(null);
 
   const sortedSaved = useMemo(
-    () => sortSavedForCheckout(savedAddresses, billingOnly),
-    [savedAddresses, billingOnly]
+    () => sortSavedForCheckout(savedAddresses),
+    [savedAddresses]
   );
   const defaultSavedId = sortedSaved[0]?.id ?? null;
 
@@ -175,15 +167,9 @@ export function ShippingAddressForm({
   const onSubmit = form.handleSubmit(async (values) => {
     setFormError(null);
     try {
-      if (billingOnly) {
-        await updateBillingAddress(toBillingAddressPayload(values));
-      } else {
-        await updateShippingAddress(toShippingAddressPayload(values));
-      }
+      await updateShippingAddress(toShippingAddressPayload(values));
     } catch {
-      setFormError(
-        `Could not save ${billingOnly ? 'billing' : 'shipping'} address. Please try again.`
-      );
+      setFormError('Could not save shipping address. Please try again.');
     }
   });
 
@@ -204,9 +190,7 @@ export function ShippingAddressForm({
             >
               {sortedSaved.map((address) => {
                 const label = address.label?.trim() || 'Saved address';
-                const isDefault = billingOnly
-                  ? address.isDefaultBilling
-                  : address.isDefaultShipping;
+                const isDefault = address.isDefaultShipping;
                 return (
                   <label
                     key={address.id}
@@ -226,7 +210,7 @@ export function ShippingAddressForm({
                       <span className="font-medium">{label}</span>
                       {isDefault && (
                         <span className="ml-2 text-xs text-muted-foreground">
-                          {billingOnly ? 'Default billing' : 'Default shipping'}
+                          Default shipping
                         </span>
                       )}
                       <span className="mt-0.5 block text-muted-foreground">
@@ -397,9 +381,7 @@ export function ShippingAddressForm({
         <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={isLoading}>
           {isLoading
             ? 'Saving...'
-            : billingOnly
-              ? 'Continue to payment'
-              : 'Continue to shipping'}
+            : 'Continue to shipping'}
         </Button>
       </FieldGroup>
     </form>

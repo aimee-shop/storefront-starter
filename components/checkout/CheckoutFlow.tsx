@@ -10,6 +10,7 @@ import { useCartStore } from '@/stores/cart-store';
 import { useCheckoutStore } from '@/stores/checkout-store';
 import { CheckoutSteps } from '@/components/checkout/CheckoutSteps';
 import { CheckoutOrderSummary } from '@/components/checkout/CheckoutOrderSummary';
+import { DigitalBillingForm } from '@/components/checkout/DigitalBillingForm';
 import { ShippingAddressForm } from '@/components/checkout/ShippingAddressForm';
 import { ShippingMethodForm } from '@/components/checkout/ShippingMethodForm';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -269,19 +270,21 @@ export function CheckoutFlow({
             <p className="mt-1 text-sm text-muted-foreground">
               {requiresShipping
                 ? 'Enter your email and where we should ship your order.'
-                : 'Enter your email and billing address.'}
+                : 'Enter your email address, billing country and postal code.'}
             </p>
             <div className="mt-6 rounded-lg border p-4 sm:p-6">
-              <ShippingAddressForm
-                billingOnly={!requiresShipping}
-                initialAddress={
-                  requiresShipping
-                    ? session.shippingAddress
-                    : session.billingAddress
-                }
-                savedAddresses={savedAddresses}
-                customerEmail={customerEmail}
-              />
+              {requiresShipping ? (
+                <ShippingAddressForm
+                  initialAddress={session.shippingAddress}
+                  savedAddresses={savedAddresses}
+                  customerEmail={customerEmail}
+                />
+              ) : (
+                <DigitalBillingForm
+                  initialAddress={session.billingAddress ?? savedAddresses.find((a) => a.isDefaultBilling)}
+                  email={session.email ?? customerEmail}
+                />
+              )}
             </div>
           </section>
         )}

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.3.1
+
+- Checkout: a cart with no shipping asks for email, country and postal code instead of a full billing address (`components/checkout/DigitalBillingForm.tsx`). A state or province field appears only when the postal code fits more than one. The card form does not ask for the postal code again. Needs a Core API and `@aimee.shop/sdk` that accept a billing address without name, street and city.
+- Order pages leave out the address lines an order does not have.
+- Next.js 16.5.3.
+
 ## 0.3.0
 
 - Maintenance mode: while it is on in admin, every page returns 503 with the published maintenance page, or the store's message when there is none. The check runs before cached pages are served and is repeated every 30 seconds. Staff open the site from admin with an eight-hour pass (`app/api/staff-view/route.ts`, `lib/store-availability.ts`, `pages/maintenance-view.tsx`).
