@@ -1,5 +1,6 @@
 'use server';
 
+import { shopperSdk } from '@/lib/shopper-sdk';
 import type {
   CheckoutCompletionResult,
   CheckoutSession,
@@ -11,7 +12,6 @@ import {
   getCheckoutRefusal,
   ValidationError,
 } from '@aimee.shop/sdk';
-import { createStorefrontClient } from '@aimee.shop/sdk/storefront';
 import { config } from '@/lib/config';
 import {
   isCheckoutSessionId,
@@ -19,12 +19,13 @@ import {
 } from '@/lib/checkout-payment';
 import { proveCheckoutSession } from '@/lib/checkout-proof';
 import { getCustomerSessionWithToken } from '@/lib/customer-session';
-import { sdk } from '@/lib/sdk';
 
 export interface CreateCustomerCheckoutInput {
   cartId: string;
   /** The cart's guest token, when the cart was started as a guest. */
   guestToken?: string;
+  /** The browser's session token for this cart's open session, if it has one. */
+  checkoutToken?: string;
 }
 
 /**
@@ -61,26 +62,28 @@ function isCartNotActive(error: unknown): boolean {
 export async function createCustomerCheckoutSession(
   input: CreateCustomerCheckoutInput
 ): Promise<CreateCustomerCheckoutResult> {
-  if (!config.publishableKey) {
+  if (!config.apiKey) {
     console.error(
-      '[checkout] cannot create a customer checkout: NEXT_PUBLIC_AIMEE_PUBLISHABLE_KEY is not set'
+      '[checkout] cannot create a customer checkout: AIMEE_API_KEY is not set'
     );
     return { ok: false, reason: 'failed' };
   }
   const signedIn = await getCustomerSessionWithToken();
   if (!signedIn) return { ok: false, reason: 'signed_out' };
 
-  const checkout = createStorefrontClient({
-    publishableKey: config.publishableKey,
-    storeId: config.storeId,
-    baseUrl: config.coreApiUrl,
-  }).checkout.withCustomer(signedIn.accessToken);
+  const checkout = (await shopperSdk()).checkout.withCustomer(signedIn.accessToken);
+  const proof = input.checkoutToken
+    ? { checkoutToken: input.checkoutToken }
+    : {};
   try {
     try {
-      const session = await checkout.create({
-        cartId: input.cartId,
-        ...(input.guestToken ? { guestToken: input.guestToken } : {}),
-      });
+      const session = await checkout.create(
+        {
+          cartId: input.cartId,
+          ...(input.guestToken ? { guestToken: input.guestToken } : {}),
+        },
+        proof
+      );
       return withToken(session);
     } catch (error) {
       if (!(error instanceof ConflictError)) throw error;
@@ -180,7 +183,8 @@ export async function prepareCheckoutPayment(
     return { ok: false, reason: 'failed', message: 'No checkout session.' };
   }
 
-  const proof = await proveCheckoutSession(input.checkoutId, input.checkoutToken);
+  const signedIn = await getCustomerSessionWithToken();
+  const proof = await proveCheckoutSession(input.checkoutId, input.checkoutToken, signedIn?.accessToken);
   if (proof !== 'proven') {
     return {
       ok: false,
@@ -193,7 +197,7 @@ export async function prepareCheckoutPayment(
   }
 
   try {
-    const prepared = await sdk.checkout.preparePayment(
+    const prepared = await (await shopperSdk(signedIn?.accessToken)).checkout.preparePayment(
       input.checkoutId,
       {
         revision: input.revision,
@@ -301,7 +305,8 @@ export async function completeCheckoutSession(
     };
   }
 
-  const proof = await proveCheckoutSession(input.checkoutId, input.checkoutToken);
+  const signedIn = await getCustomerSessionWithToken();
+  const proof = await proveCheckoutSession(input.checkoutId, input.checkoutToken, signedIn?.accessToken);
   if (proof !== 'proven') {
     return {
       ok: false,
@@ -313,7 +318,7 @@ export async function completeCheckoutSession(
   }
 
   try {
-    const completion = await sdk.checkout.complete(
+    const completion = await (await shopperSdk(signedIn?.accessToken)).checkout.complete(
       input.checkoutId,
       {
         paymentIntentId: input.paymentIntentId,

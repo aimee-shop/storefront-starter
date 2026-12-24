@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+## 0.2.1
+
+- Server requests for a shopper (cart, checkout, account, reviews) go through `lib/shopper-sdk.ts`. It uses `AIMEE_API_KEY` and passes the visitor's IP address, so rate limits count each shopper and not the whole site. Needs `@aimee.shop/sdk` 0.76.0. The address is known on Vercel only; behind Cloudflare or on another host the per-address limit does not apply.
+- Checkout: the checkout session token is kept in localStorage (`lib/checkout-token-store.ts`), so checkout keeps working when it is open in two tabs. It is cleared when the order completes and on sign-out.
+
 ## 0.2.0
 
 - Checkout: when `session.requiresShipping` is false (every cart line is digital) the shopper enters contact details and a billing address, then pays. The shipping step, the rates call and the shipping rows in the cart and order summaries are left out. Needs a Core API that returns `requiresShipping` on the checkout session.

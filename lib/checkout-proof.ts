@@ -1,41 +1,26 @@
 import 'server-only';
+import { shopperSdk } from '@/lib/shopper-sdk';
 import { NotFoundError } from '@aimee.shop/sdk';
-import { createStorefrontClient } from '@aimee.shop/sdk/storefront';
 import { config } from '@/lib/config';
-import { getCustomerSessionWithToken } from '@/lib/customer-session';
 
 export type CheckoutProof = 'proven' | 'refused' | 'unavailable';
 
-/**
- * Check that the browser calling a server action may act on this checkout
- * session.
- *
- * Server actions call core-api with the secret key, and core-api does not check
- * the session token on those calls. So before a server action prepares payment
- * or completes, it reads the session the way the shopper would: publishable
- * key, the browser's session token, and the signed-in shopper's bearer when
- * there is one. core-api answers a missing or wrong proof with 404.
- */
+// Read through the same shopper-scoped server client as the payment calls.
+// Core checks the session token or the bound customer and returns 404 on refusal.
 export async function proveCheckoutSession(
   checkoutId: string,
-  checkoutToken: string | undefined
+  checkoutToken: string | undefined,
+  accessToken?: string
 ): Promise<CheckoutProof> {
-  if (!config.publishableKey) {
+  if (!config.apiKey) {
     console.error(
-      '[checkout] cannot check the checkout session proof: NEXT_PUBLIC_AIMEE_PUBLISHABLE_KEY is not set'
+      '[checkout] cannot check the checkout session proof: AIMEE_API_KEY is not set'
     );
     return 'unavailable';
   }
-  const client = createStorefrontClient({
-    publishableKey: config.publishableKey,
-    storeId: config.storeId,
-    baseUrl: config.coreApiUrl,
-  });
+  const client = await shopperSdk();
   try {
-    const signedIn = await getCustomerSessionWithToken();
-    const checkout = signedIn
-      ? client.checkout.withCustomer(signedIn.accessToken)
-      : client.checkout;
+    const checkout = accessToken ? client.checkout.withCustomer(accessToken) : client.checkout;
     await checkout.get(checkoutId, checkoutToken ? { checkoutToken } : {});
     return 'proven';
   } catch (error) {

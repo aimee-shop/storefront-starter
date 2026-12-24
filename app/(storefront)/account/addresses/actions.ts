@@ -1,5 +1,6 @@
 'use server';
 
+import { shopperSdk } from '@/lib/shopper-sdk';
 import { revalidatePath } from 'next/cache';
 import {
   AuthenticationError,
@@ -9,7 +10,6 @@ import {
 } from '@aimee.shop/sdk';
 import type { StorefrontDefaultAddressType } from '@aimee.shop/sdk';
 import type { ZodError } from 'zod';
-import { sdk } from '@/lib/sdk';
 import { getCustomerSessionWithToken } from '@/lib/customer-session';
 import type { AuthResult } from '@/lib/auth-form';
 import {
@@ -92,7 +92,7 @@ export async function createAddressAction(
 
   const payload = toAddressPayload(parsed.data);
   try {
-    await sdk.storefront.withCustomer(session.accessToken).addresses.create(payload);
+    await (await shopperSdk()).storefront.withCustomer(session.accessToken).addresses.create(payload);
   } catch (error) {
     return mapSdkError(error);
   }
@@ -119,7 +119,7 @@ export async function updateAddressAction(
 
   const payload = toAddressPayload(parsed.data);
   try {
-    await sdk.storefront
+    await (await shopperSdk()).storefront
       .withCustomer(session.accessToken)
       .addresses.update(addressId, payload);
   } catch (error) {
@@ -141,7 +141,7 @@ export async function deleteAddressAction(
   if (!session) return { ok: false, formError: UNAUTH_ERROR };
 
   try {
-    await sdk.storefront
+    await (await shopperSdk()).storefront
       .withCustomer(session.accessToken)
       .addresses.delete(addressId);
   } catch (error) {
@@ -170,7 +170,7 @@ export async function setDefaultAddressAction(
   if (!session) return { ok: false, formError: UNAUTH_ERROR };
 
   try {
-    await sdk.storefront
+    await (await shopperSdk()).storefront
       .withCustomer(session.accessToken)
       .addresses.setDefault(addressId, type);
   } catch (error) {

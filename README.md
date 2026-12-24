@@ -18,7 +18,7 @@ Stack: Next.js 16 (App Router), Tailwind CSS 4, shadcn/ui, `@aimee.shop/sdk`,
 Get the template (no account or npm token needed):
 
 - Repository: https://github.com/aimee-shop/storefront-starter
-- Versioned tarball: https://github.com/aimee-shop/storefront-starter/archive/refs/tags/v0.2.0.tar.gz
+- Versioned tarball: https://github.com/aimee-shop/storefront-starter/archive/refs/tags/v0.2.1.tar.gz
 
 ## Quick start
 
@@ -37,8 +37,8 @@ cp .env.example .env.local
 Or unpack a tagged tarball:
 
 ```bash
-curl -fsSL https://github.com/aimee-shop/storefront-starter/archive/refs/tags/v0.2.0.tar.gz | tar -xz
-cd storefront-starter-0.2.0
+curl -fsSL https://github.com/aimee-shop/storefront-starter/archive/refs/tags/v0.2.1.tar.gz | tar -xz
+cd storefront-starter-0.2.1
 ```
 
 `npm install` uses the public npm registry. No `NPM_TOKEN` and no private
@@ -80,7 +80,27 @@ These are two different credentials. Never paste `AIMEE_API_KEY` into a
   `lib/config.ts` is `server-only` so this value cannot import into client code.
 - `NEXT_PUBLIC_AIMEE_PUBLISHABLE_KEY` (`pk_test_...` / `pk_live_...`): browser
   cart and pre-payment checkout. Create with the **Storefront Publishable**
-  role. A `pk_` key cannot call `checkout.complete`.
+  role. This starter calls `checkout.complete` on the server.
+
+### Server requests for a shopper
+
+Use `await shopperSdk()` from `lib/shopper-sdk.ts` for every server cart,
+checkout, account and payment call. It creates a client per request with the
+store-bound secret key. Only browser code uses the publishable key. Keep
+the cart ID, any guest token, checkout token and signed-in customer proof.
+A missing or incorrect proof can return 404.
+
+For direct connections on Vercel, use the single visitor address in
+`x-vercel-forwarded-for`. Behind a proxy, the visitor address is unknown
+until the host can verify that the request came through your own proxy
+and that the proxy set the visitor address. Never use a shared proxy
+address, a request body field or a forwarding chain as the visitor IP.
+
+The helper passes `shopperIp: null` for Cloudflare connections. Do the
+same for any other unverified proxy in front of your deployment. The SDK
+still sends `X-Aimee-Shopper: 1`. The per-address limit does not apply
+while the address is unknown. Customer and session limits still apply
+when their identifiers are available.
 
 ### Admin handoff (current)
 
@@ -182,7 +202,7 @@ diff stays small:
 ```bash
 git remote add upstream https://github.com/aimee-shop/storefront-starter.git
 git fetch upstream --tags
-git merge v0.2.0
+git merge v0.2.1
 ```
 
 The GitHub repository is a published copy of the template and does not take

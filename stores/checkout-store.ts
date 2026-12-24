@@ -17,7 +17,8 @@ import {
   isValidPaymentIntent,
   type CheckoutPaymentIntent,
 } from '@/lib/checkout-payment';
-import { checkoutTokenStore, getStorefront } from '@/lib/storefront-client';
+import { checkoutTokenStore } from '@/lib/checkout-token-store';
+import { getStorefront } from '@/lib/storefront-client';
 
 /** `savePaymentMethod`: paying with a saved card, or saving the new one (binds their Stripe customer). */
 export interface PaymentIntentOptions {
@@ -154,6 +155,21 @@ async function applyPrepareRefusal(
   }
 }
 
+/**
+ * A resumed session keeps the step it had reached, and no later step leads back
+ * to the address. A newly loaded checkout starts at the address step, so a
+ * wrong address (or one with no shipping rates) can still be corrected.
+ */
+function startAtAddress(session: CheckoutSession): CheckoutSession {
+  const pastAddress =
+    session.workflowState === 'shipping_selection' ||
+    session.workflowState === 'payment_setup' ||
+    session.workflowState === 'review';
+  return pastAddress
+    ? { ...session, workflowState: 'address_collection' }
+    : session;
+}
+
 /** In-flight ensurePaymentIntent so concurrent calls share one create. */
 let ensurePaymentIntentInFlight: Promise<CheckoutPaymentIntent> | null = null;
 
@@ -170,6 +186,10 @@ export const useCheckoutStore = create<CheckoutState>()((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const guestToken = options?.guestToken?.trim() || undefined;
+      // Another tab may already have a session open for this cart. Sending its
+      // token resumes that session; without it core-api starts a new one and
+      // expires the other tab's.
+      const checkoutToken = checkoutTokenStore.tokenForCart(cartId);
       let session: CheckoutSession | undefined;
       // A signed-in shopper's session is created server side with their
       // bearer; the browser has none and would create it as a guest.
@@ -177,25 +197,27 @@ export const useCheckoutStore = create<CheckoutState>()((set, get) => ({
         const created = await createCustomerCheckoutSession({
           cartId,
           ...(guestToken ? { guestToken } : {}),
+          ...(checkoutToken ? { checkoutToken } : {}),
         });
         if (created.ok) {
           session = created.session;
           if (created.checkoutToken) {
-            await checkoutTokenStore.set(session.id, created.checkoutToken);
+            checkoutTokenStore.set(session.id, created.checkoutToken);
           }
         } else if (created.reason !== 'signed_out') {
           throw new Error('Could not start checkout. Please try again.');
         }
       }
       if (!session) {
-        session = await getStorefront().checkout.create({
-          cartId,
-          ...(guestToken ? { guestToken } : {}),
-        });
+        session = await getStorefront().checkout.create(
+          { cartId, ...(guestToken ? { guestToken } : {}) },
+          checkoutToken ? { checkoutToken } : {}
+        );
       }
+      checkoutTokenStore.rememberCart(session.id, cartId);
       set({
         checkoutId: session.id,
-        session,
+        session: startAtAddress(session),
         shippingRates: null,
         totals: null,
         paymentIntent: null,
@@ -220,10 +242,11 @@ export const useCheckoutStore = create<CheckoutState>()((set, get) => ({
 
     set({ isLoading: true, error: null });
     try {
-      const session = await getStorefront().checkout.updateShippingAddress(
-        checkoutId,
-        address
-      );
+      const checkout = getStorefront().checkout;
+      // The address call keeps an email the session already has, so a
+      // corrected one (a resumed checkout) must be written to the session.
+      await checkout.update(checkoutId, { email: address.email });
+      const session = await checkout.updateShippingAddress(checkoutId, address);
       set({
         session,
         shippingRates: null,
@@ -253,8 +276,8 @@ export const useCheckoutStore = create<CheckoutState>()((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const checkout = getStorefront().checkout;
-      // Unlike the shipping address call, this one does not copy the contact
-      // email to the session, which is where receipts are sent.
+      // The address call does not copy the contact email to the session, which
+      // is where receipts are sent.
       await checkout.update(checkoutId, { email: address.email });
       const session = await checkout.updateBillingAddress(checkoutId, address);
       set({
@@ -462,6 +485,7 @@ export const useCheckoutStore = create<CheckoutState>()((set, get) => ({
         throw new Error(result.message);
       }
       const { completion } = result;
+      checkoutTokenStore.delete(checkoutId);
       const currentSession = get().session;
       set({
         completion,

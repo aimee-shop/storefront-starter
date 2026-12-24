@@ -641,6 +641,14 @@ export function createMockApiHandler() {
       }
     }
 
+    if (
+      match(method, path, 'PUT', /^\/v1\/checkout\/sessions\/([^/]+)$/) &&
+      state.checkout
+    ) {
+      sendJson(res, 200, checkoutSession());
+      return;
+    }
+
     {
       const m = match(
         method,

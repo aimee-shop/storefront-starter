@@ -32,6 +32,9 @@ vi.mock('server-only', () => ({}));
 vi.mock('next/headers', () => ({ cookies: vi.fn(async () => cookieStore) }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('next/navigation', () => ({ redirect }));
+vi.mock('@/lib/shopper-sdk', () => ({
+  shopperSdk: async () => (await import('@/lib/sdk')).sdk,
+}));
 vi.mock('@/lib/sdk', () => ({
   sdk: {
     storefront: {

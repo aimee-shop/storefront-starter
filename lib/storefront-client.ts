@@ -1,8 +1,8 @@
 import {
   createStorefrontClient,
-  MemoryCheckoutTokenStore,
   type AimeeStorefrontClient,
 } from '@aimee.shop/sdk/storefront';
+import { checkoutTokenStore } from './checkout-token-store';
 import { publicStoreId } from './public-config';
 
 // Client-side counterpart to lib/sdk.ts. No lib/config.ts here -- that module is
@@ -12,12 +12,6 @@ import { publicStoreId } from './public-config';
 // store) are also server-rendered during prerender, where the factory would throw
 // on a missing/invalid publishable key. Cart actions only run in the browser.
 let client: AimeeStorefrontClient | undefined;
-
-/**
- * Checkout session tokens (X-Checkout-Token) for the browser client. Shared so
- * a signed-in session created server side can hand its token to this client.
- */
-export const checkoutTokenStore = new MemoryCheckoutTokenStore();
 
 export function getStorefront(): AimeeStorefrontClient {
   if (!client) {

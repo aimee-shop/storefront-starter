@@ -1,10 +1,10 @@
+import { shopperSdk } from '@/lib/shopper-sdk';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { NotFoundError } from '@aimee.shop/sdk';
 import type { OrderTimelineEvent, StorefrontOrder } from '@aimee.shop/sdk';
 import { getCustomerSessionWithToken } from '@/lib/customer-session';
-import { sdk } from '@/lib/sdk';
 import { OrderStatusBadge } from '@/components/account/OrderStatusBadge';
 import { OrderTimeline } from '@/components/account/OrderTimeline';
 import { Separator } from '@/components/ui/separator';
@@ -27,7 +27,7 @@ export default async function OrderDetailPage({
   const session = await getCustomerSessionWithToken();
   if (!session) redirect('/account');
 
-  const scoped = sdk.storefront.withCustomer(session.accessToken);
+  const scoped = (await shopperSdk()).storefront.withCustomer(session.accessToken);
 
   let order: StorefrontOrder;
   try {

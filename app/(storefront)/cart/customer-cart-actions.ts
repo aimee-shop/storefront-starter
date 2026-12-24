@@ -1,9 +1,9 @@
 'use server';
 
+import { shopperSdk } from '@/lib/shopper-sdk';
 import {
   AuthenticationError,
   NotFoundError,
-  createStorefrontClient,
 } from '@aimee.shop/sdk/storefront';
 import type { AddCartItemDto, Cart } from '@aimee.shop/sdk';
 import { config } from '@/lib/config';
@@ -19,7 +19,7 @@ export type CustomerCartResult =
   | { ok: false; reason: 'signed_out' | 'not_found' | 'failed' };
 
 type CustomerCartOperation = (
-  carts: ReturnType<ReturnType<typeof createStorefrontClient>['carts']['withCustomer']>
+  carts: ReturnType<Awaited<ReturnType<typeof shopperSdk>>['carts']['withCustomer']>
 ) => Promise<Cart>;
 
 /**
@@ -28,14 +28,10 @@ type CustomerCartOperation = (
  * carts stay on the browser publishable-key client.
  */
 async function withCustomerCarts(operation: CustomerCartOperation): Promise<CustomerCartResult> {
-  if (!config.publishableKey || !config.storeId) return { ok: false, reason: 'failed' };
+  if (!config.apiKey || !config.storeId) return { ok: false, reason: 'failed' };
   const session = await getCustomerSessionWithToken();
   if (!session) return { ok: false, reason: 'signed_out' };
-  const carts = createStorefrontClient({
-    publishableKey: config.publishableKey,
-    storeId: config.storeId,
-    baseUrl: config.coreApiUrl,
-  }).carts.withCustomer(session.accessToken);
+  const carts = (await shopperSdk()).carts.withCustomer(session.accessToken);
   try {
     return { ok: true, cart: await operation(carts) };
   } catch (error) {

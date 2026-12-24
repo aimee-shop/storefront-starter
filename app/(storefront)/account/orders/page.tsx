@@ -1,8 +1,8 @@
+import { shopperSdk } from '@/lib/shopper-sdk';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getCustomerSessionWithToken } from '@/lib/customer-session';
-import { sdk } from '@/lib/sdk';
 import { OrderCard } from '@/components/account/OrderCard';
 import { ProductPagination } from '@/components/products/ProductPagination';
 import { buttonVariants } from '@/components/ui/button-variants';
@@ -31,7 +31,7 @@ export default async function OrdersPage({
 
   // Customer-JWT-bound call; the API-key role deliberately lacks orders:read.
   // Failures propagate to the root error boundary -- never blank-but-200.
-  const ordersResponse = await sdk.storefront
+  const ordersResponse = await (await shopperSdk()).storefront
     .withCustomer(session.accessToken)
     .orders.list({ page, limit: PAGE_SIZE });
 

@@ -1,10 +1,10 @@
+import { shopperSdk } from '@/lib/shopper-sdk';
 import type { StorefrontAddress } from '@aimee.shop/sdk';
 import { getStoreConfig } from '@/lib/store-config';
 import {
   getCustomerSession,
   getCustomerSessionWithToken,
 } from '@/lib/customer-session';
-import { sdk } from '@/lib/sdk';
 import { checkoutSavedCards } from '@/lib/checkout-saved-cards';
 import { listPaymentMethods } from '@/app/(storefront)/account/payment-methods/payments-api';
 import type { SavedPaymentMethod } from '@/app/(storefront)/account/payment-methods/types';
@@ -35,7 +35,7 @@ export default async function CheckoutPage() {
     if (session) {
       customerEmail = session.customer.email ?? customerEmail;
       try {
-        const addresses = await sdk.storefront
+        const addresses = await (await shopperSdk()).storefront
           .withCustomer(session.accessToken)
           .addresses.list();
         savedAddresses = (addresses ?? []).filter(

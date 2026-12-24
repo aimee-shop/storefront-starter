@@ -1,5 +1,6 @@
 'use server';
 
+import { shopperSdk } from '@/lib/shopper-sdk';
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -11,7 +12,6 @@ import {
   isAccountNotActivatedError,
 } from '@aimee.shop/sdk';
 import type { ZodError } from 'zod';
-import { sdk } from '@/lib/sdk';
 import {
   CUSTOMER_REFRESH_COOKIE,
   CUSTOMER_TOKEN_COOKIE,
@@ -69,7 +69,7 @@ export async function loginAction(
   }
 
   try {
-    const { accessToken, refreshToken } = await sdk.storefront.auth.login(parsed.data);
+    const { accessToken, refreshToken } = await (await shopperSdk()).storefront.auth.login(parsed.data);
     setSessionCookies(await cookies(), accessToken, refreshToken);
   } catch (error) {
     // Guest checkout, import, or an account from before shoppers had their own login.
@@ -100,7 +100,7 @@ export async function registerAction(
 
   const { email, password, firstName, lastName } = parsed.data;
   try {
-    const registered = await sdk.storefront.auth.register({
+    const registered = await (await shopperSdk()).storefront.auth.register({
       email,
       password,
       firstName: firstName || undefined,
@@ -144,7 +144,7 @@ export async function logoutAction(): Promise<void> {
   if (accessToken) {
     try {
       // With the refresh token only this session is revoked, not every device.
-      await sdk.storefront
+      await (await shopperSdk()).storefront
         .withCustomer(accessToken)
         .auth.logout(refreshToken ? { refreshToken } : {});
     } catch (error) {
@@ -170,7 +170,7 @@ export async function forgotPasswordAction(
   }
 
   try {
-    await sdk.storefront.auth.forgotPassword(parsed.data.email);
+    await (await shopperSdk()).storefront.auth.forgotPassword(parsed.data.email);
   } catch (error) {
     // 4xx stays indistinguishable from success so the response does not
     // reveal whether an account exists. Outages return a generic error.
@@ -200,7 +200,7 @@ export async function resetPasswordAction(
   if (!token) return redirect(RESET_LINK_EXPIRED_PATH);
 
   try {
-    await sdk.storefront.auth.resetPassword({ token, newPassword: parsed.data.newPassword });
+    await (await shopperSdk()).storefront.auth.resetPassword({ token, newPassword: parsed.data.newPassword });
   } catch (error) {
     if (error instanceof ApiError && error.statusCode === 410) {
       store.delete({ name: RESET_LINK_COOKIE, path: RESET_PASSWORD_PATH });

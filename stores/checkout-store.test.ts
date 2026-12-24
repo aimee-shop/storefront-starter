@@ -6,6 +6,7 @@ const completeMock = vi.fn();
 const createSessionMock = vi.fn();
 const createCustomerMock = vi.fn();
 const calculateTotalsMock = vi.fn();
+const updateSessionMock = vi.fn();
 
 vi.mock('@/app/(storefront)/checkout/actions', () => ({
   prepareCheckoutPayment: (...args: unknown[]) =>
@@ -15,23 +16,20 @@ vi.mock('@/app/(storefront)/checkout/actions', () => ({
     createCustomerMock(...args),
 }));
 
-vi.mock('@/lib/storefront-client', async () => {
-  const { MemoryCheckoutTokenStore } = await import('@aimee.shop/sdk/storefront');
-  return {
-  checkoutTokenStore: new MemoryCheckoutTokenStore(),
+vi.mock('@/lib/storefront-client', () => ({
   getStorefront: () => ({
     checkout: {
       create: (...args: unknown[]) => createSessionMock(...args),
+      update: (...args: unknown[]) => updateSessionMock(...args),
       updateShippingAddress: vi.fn(),
       getShippingRates: vi.fn(),
       selectShippingMethod: vi.fn(),
       calculateTotals: (...args: unknown[]) => calculateTotalsMock(...args),
     },
   }),
-  };
-});
+}));
 
-import { checkoutTokenStore } from '@/lib/storefront-client';
+import { checkoutTokenStore } from '@/lib/checkout-token-store';
 import { useCheckoutStore } from '@/stores/checkout-store';
 
 function makeSession(overrides: Partial<CheckoutSession> = {}): CheckoutSession {
@@ -108,11 +106,13 @@ function seedPaymentReady() {
 }
 
 beforeEach(() => {
+  window.localStorage.clear();
   createIntentMock.mockReset();
   completeMock.mockReset();
   createSessionMock.mockReset();
   createCustomerMock.mockReset();
   calculateTotalsMock.mockReset();
+  updateSessionMock.mockReset();
   useCheckoutStore.setState({
     checkoutId: null,
     session: null,
@@ -320,7 +320,7 @@ describe('createFromCart', () => {
     expect(createSessionMock).toHaveBeenCalledWith({
       cartId: 'cart-guest',
       guestToken: 'guest-tok-1',
-    });
+    }, {});
     expect(useCheckoutStore.getState().checkoutId).toBe('chk-1');
   });
 
@@ -329,7 +329,7 @@ describe('createFromCart', () => {
 
     await useCheckoutStore.getState().createFromCart('cart-1');
 
-    expect(createSessionMock).toHaveBeenCalledWith({ cartId: 'cart-1' });
+    expect(createSessionMock).toHaveBeenCalledWith({ cartId: 'cart-1' }, {});
   });
 
   it('creates a signed-in shopper session server side with their bearer', async () => {
@@ -359,7 +359,7 @@ describe('createFromCart', () => {
       .createFromCart('cart-1', { signedIn: true });
 
     // The browser client reads this store for X-Checkout-Token on every later call.
-    expect(await checkoutTokenStore.get('chk-tok')).toBe('tok-1');
+    expect(checkoutTokenStore.get('chk-tok')).toBe('tok-1');
   });
 
   it('creates as a guest from the browser when the customer session has expired', async () => {
@@ -370,13 +370,60 @@ describe('createFromCart', () => {
       .getState()
       .createFromCart('cart-1', { signedIn: true });
 
-    expect(createSessionMock).toHaveBeenCalledWith({ cartId: 'cart-1' });
+    expect(createSessionMock).toHaveBeenCalledWith({ cartId: 'cart-1' }, {});
+  });
+
+  it('[CHKOUT-16] resumes the session another tab opened for the cart', async () => {
+    checkoutTokenStore.set('chk-1', 'tok-1');
+    checkoutTokenStore.rememberCart('chk-1', 'cart-1');
+    createSessionMock.mockResolvedValue(makeSession());
+
+    await useCheckoutStore.getState().createFromCart('cart-1');
+
+    expect(createSessionMock).toHaveBeenCalledWith(
+      { cartId: 'cart-1' },
+      { checkoutToken: 'tok-1' }
+    );
+  });
+
+  it('starts a resumed session at the address step', async () => {
+    createSessionMock.mockResolvedValue(
+      makeSession({ workflowState: 'shipping_selection' })
+    );
+
+    await useCheckoutStore.getState().createFromCart('cart-1');
+
+    expect(useCheckoutStore.getState().session?.workflowState).toBe(
+      'address_collection'
+    );
+  });
+});
+
+describe('updateShippingAddress', () => {
+  it('writes a corrected contact email to the session', async () => {
+    seedPaymentReady();
+
+    await useCheckoutStore.getState().updateShippingAddress({
+      email: 'fixed@example.com',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      address1: '1 Main St',
+      city: 'Austin',
+      state: 'TX',
+      zip: '78701',
+      country: 'US',
+    });
+
+    expect(updateSessionMock).toHaveBeenCalledWith('chk-1', {
+      email: 'fixed@example.com',
+    });
   });
 });
 
 describe('completeCheckout', () => {
-  it('calls completeCheckoutSession server action with ids only', async () => {
+  it('[CHKOUT-16] completes with the token another tab rotated to, then drops it', async () => {
     seedPaymentReady();
+    checkoutTokenStore.set('chk-1', 'tok-2');
     useCheckoutStore.setState({
       paymentIntent: {
         clientSecret: 'pi_x_secret',
@@ -414,7 +461,9 @@ describe('completeCheckout', () => {
     expect(completeMock).toHaveBeenCalledWith({
       checkoutId: 'chk-1',
       paymentIntentId: 'pi_stripe_123',
+      checkoutToken: 'tok-2',
     });
+    expect(checkoutTokenStore.get('chk-1')).toBeUndefined();
     expect(result.orderId).toBe('ord-1');
     expect(useCheckoutStore.getState().completion?.orderSummary.orderNumber).toBe(
       'ZS-100'

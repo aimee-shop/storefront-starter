@@ -1,11 +1,11 @@
 import 'server-only';
+import { shopperSdk } from '@/lib/shopper-sdk';
 
 import { cookies } from 'next/headers';
 import {
   AimeeError,
   NotFoundError,
   ValidationError,
-  createStorefrontClient,
   parseCartDeepLink,
   runCartIntent,
   type CartIntent,
@@ -51,7 +51,7 @@ export async function executeCartIntent(request: CartIntentRequest): Promise<Car
     throw error;
   }
 
-  if (!config.publishableKey || !config.storeId) return { kind: 'unavailable' };
+  if (!config.apiKey || !config.storeId) return { kind: 'unavailable' };
   const market = resolveIntentMarket(
     await getEnabledStoreMarkets(),
     request.market,
@@ -66,13 +66,9 @@ export async function executeCartIntent(request: CartIntentRequest): Promise<Car
     return { kind: 'unavailable' };
   }
 
-  // Cart methods use the publishable key; a signed-in shopper's bearer is added
+  // The signed-in shopper's bearer is added
   // by the runner (carts.withCustomer) and never leaves the server.
-  const carts = createStorefrontClient({
-    publishableKey: config.publishableKey,
-    storeId: config.storeId,
-    baseUrl: config.coreApiUrl,
-  }).carts;
+  const carts = (await shopperSdk()).carts;
 
   const browserCart =
     request.cart && request.cart.id.length <= MAX_CART_ID_LENGTH ? request.cart : null;

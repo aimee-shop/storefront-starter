@@ -55,7 +55,7 @@ vi.mock('next/headers', () => ({
   cookies: async () => ({ get: () => undefined }),
 }));
 vi.mock('@/lib/config', () => ({
-  config: { publishableKey: 'pk_test', storeId: STORE, coreApiUrl: 'http://api.test' },
+  config: { apiKey: 'sk_test', storeId: STORE, coreApiUrl: 'http://api.test' },
 }));
 vi.mock('@/lib/customer-session', () => ({
   getCustomerSessionWithToken: () => getSession(),
@@ -79,9 +79,8 @@ vi.mock('@/lib/sdk', () => ({
     storefront: { plans: { listForVariant: (id: string) => listForVariant(id) } },
   },
 }));
-vi.mock('@aimee.shop/sdk/storefront', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@aimee.shop/sdk/storefront')>()),
-  createStorefrontClient: () => ({ carts: guestCarts }),
+vi.mock('@/lib/shopper-sdk', () => ({
+  shopperSdk: async () => ({ carts: guestCarts }),
 }));
 
 import { executeCartIntent } from './server';

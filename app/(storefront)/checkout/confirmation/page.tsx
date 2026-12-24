@@ -1,3 +1,4 @@
+import { shopperSdk } from '@/lib/shopper-sdk';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -5,7 +6,6 @@ import { NotFoundError } from '@aimee.shop/sdk';
 import type { StorefrontOrder } from '@aimee.shop/sdk';
 import { GuestOrderConfirmation } from '@/components/checkout/GuestOrderConfirmation';
 import { getCustomerSessionWithToken } from '@/lib/customer-session';
-import { sdk } from '@/lib/sdk';
 import {
   isOrderOwnedByCustomer,
   shouldRedirectAwayFromConfirmation,
@@ -45,7 +45,7 @@ export default async function CheckoutConfirmationPage({
 
   if (trimmedOrder) {
     try {
-      order = await sdk.storefront
+      order = await (await shopperSdk()).storefront
         .withCustomer(session.accessToken)
         .orders.get(trimmedOrder);
     } catch (error) {

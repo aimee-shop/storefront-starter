@@ -4,9 +4,8 @@ import { redirect } from 'next/navigation';
 import { getCustomerSession } from '@/lib/customer-session';
 import { safeAccountReturnPath } from '@/lib/account-return-path';
 import { AuthPanel } from '@/components/account/AuthPanel';
-import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { logoutAction } from './actions';
+import { SignOutForm } from './SignOutForm';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/account' },
@@ -110,11 +109,7 @@ export default async function AccountPage({
               </li>
             </ul>
           </nav>
-          <form action={logoutAction} className="mt-6">
-            <Button type="submit" variant="outline" className="w-full">
-              Sign Out
-            </Button>
-          </form>
+          <SignOutForm />
         </div>
       </div>
     </div>

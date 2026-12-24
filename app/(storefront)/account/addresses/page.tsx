@@ -1,8 +1,8 @@
+import { shopperSdk } from '@/lib/shopper-sdk';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getCustomerSessionWithToken } from '@/lib/customer-session';
-import { sdk } from '@/lib/sdk';
 import { AddressBook } from '@/components/account/AddressBook';
 
 export const metadata: Metadata = {
@@ -18,7 +18,7 @@ export default async function AddressesPage() {
   if (!session) redirect('/account');
 
   // Ownership is enforced server-side from the customer JWT.
-  const addresses = await sdk.storefront
+  const addresses = await (await shopperSdk()).storefront
     .withCustomer(session.accessToken)
     .addresses.list();
 

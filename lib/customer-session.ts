@@ -1,9 +1,9 @@
 import 'server-only';
+import { shopperSdk } from '@/lib/shopper-sdk';
 
 import { cookies } from 'next/headers';
 import { AuthenticationError, NotFoundError } from '@aimee.shop/sdk';
 import type { StorefrontCustomerDto } from '@aimee.shop/sdk';
-import { sdk } from './sdk';
 import { CUSTOMER_REFRESH_COOKIE, CUSTOMER_TOKEN_COOKIE } from './customer-auth';
 
 export interface CustomerSession {
@@ -34,7 +34,7 @@ export async function getCustomerSessionWithToken(): Promise<CustomerSession | n
 
   if (accessToken) {
     try {
-      const customer = await sdk.storefront.withCustomer(accessToken).auth.me();
+      const customer = await (await shopperSdk()).storefront.withCustomer(accessToken).auth.me();
       return { customer, accessToken };
     } catch (error) {
       if (error instanceof NotFoundError) return null;
@@ -46,8 +46,8 @@ export async function getCustomerSessionWithToken(): Promise<CustomerSession | n
   if (!refreshToken) return null;
 
   try {
-    const refreshed = await sdk.storefront.auth.refresh({ refreshToken });
-    const customer = await sdk.storefront
+    const refreshed = await (await shopperSdk()).storefront.auth.refresh({ refreshToken });
+    const customer = await (await shopperSdk()).storefront
       .withCustomer(refreshed.accessToken)
       .auth.me();
     return { customer, accessToken: refreshed.accessToken };

@@ -19,10 +19,9 @@ vi.mock('@/lib/config', () => ({
 vi.mock('@/lib/customer-session', () => ({
   getCustomerSessionWithToken: vi.fn().mockResolvedValue(null),
 }));
-vi.mock('@aimee.shop/sdk/storefront', () => ({
-  createStorefrontClient: () => ({ checkout: { get: readSession } }),
+vi.mock('@/lib/shopper-sdk', () => ({
+  shopperSdk: async () => ({ checkout: { get: readSession, preparePayment, complete } }),
 }));
-vi.mock('@/lib/sdk', () => ({ sdk: { checkout: { preparePayment, complete } } }));
 
 import { completeCheckoutSession, prepareCheckoutPayment } from './actions';
 
@@ -35,6 +34,7 @@ describe('prepareCheckoutPayment', () => {
 
   it('sends only the accepted revision and maps the prepared attempt', async () => {
     preparePayment.mockResolvedValue({
+      mode: 'payment',
       attemptId: 'att-1',
       revision: 3,
       provider: 'stripe',

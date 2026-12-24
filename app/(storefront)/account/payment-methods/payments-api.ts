@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { shopperHeaders } from '@/lib/shopper-sdk';
 import { config } from '@/lib/config';
 import {
   isValidSetupIntent,
@@ -40,7 +41,7 @@ function coreApiBaseUrl(): string {
 
 function requireApiKey(): string {
   const apiKey = config.apiKey;
-  if (!apiKey) {
+  if (!apiKey?.startsWith('sk_')) {
     throw new PaymentMethodsApiError(
       'Payment methods are not configured (missing API key).',
       503
@@ -49,7 +50,7 @@ function requireApiKey(): string {
   return apiKey;
 }
 
-function authHeaders(accessToken: string): Record<string, string> {
+async function authHeaders(accessToken: string): Promise<Record<string, string>> {
   if (!accessToken) {
     throw new PaymentMethodsApiError(
       'Payment methods request is unauthenticated.',
@@ -59,6 +60,7 @@ function authHeaders(accessToken: string): Record<string, string> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'x-api-key': requireApiKey(),
+    ...(await shopperHeaders()),
     Authorization: `Bearer ${accessToken}`,
   };
   if (config.storeId) {
@@ -110,7 +112,7 @@ async function request(
   try {
     response = await fetch(endpoint(path), {
       method: init.method,
-      headers: authHeaders(accessToken),
+      headers: await authHeaders(accessToken),
       body: init.body,
       cache: 'no-store',
     });
