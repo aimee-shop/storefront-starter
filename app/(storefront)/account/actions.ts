@@ -10,6 +10,8 @@ import {
   AuthenticationError,
   ValidationError,
   isAccountNotActivatedError,
+  isAuthMethodDisabledError,
+  isInvalidSignInCodeError,
 } from '@aimee.shop/sdk';
 import type { ZodError } from 'zod';
 import {
@@ -21,18 +23,25 @@ import {
 import {
   forgotPasswordSchema,
   resetPasswordSchema,
+  signInCodeSchema,
   signInSchema,
   signUpSchema,
   type ForgotPasswordValues,
   type ResetPasswordValues,
+  type SignInCodeValues,
   type SignInValues,
   type SignUpValues,
 } from '@/lib/validations/auth';
 import type { AuthResult } from '@/lib/auth-form';
 import { safeAccountReturnPath } from '@/lib/account-return-path';
+import { expireTagNow } from '@/lib/expire-tag';
+import { SIGN_IN_METHODS_TAG } from '@/lib/sign-in-methods';
 import { RESET_LINK_COOKIE, RESET_PASSWORD_PATH } from '@/lib/reset-link';
 
 const GENERIC_ERROR = 'Something went wrong. Please try again.';
+const TOO_MANY_ATTEMPTS = 'Too many attempts. Wait a few minutes and try again.';
+const INVALID_CODE =
+  'That code is wrong or has expired. Try again, or send a new code.';
 const RESET_LINK_EXPIRED_PATH = `${RESET_PASSWORD_PATH}?expired=1`;
 
 /**
@@ -46,6 +55,17 @@ function isEnumerationClientError(error: unknown): boolean {
     error.statusCode < 500 &&
     error.statusCode !== 429
   );
+}
+
+/**
+ * The setting changed after the page was rendered: drop the cached methods so
+ * this response renders the forms that are allowed now.
+ */
+function methodDisabled(): AuthResult {
+  expireTagNow(SIGN_IN_METHODS_TAG);
+  revalidatePath('/account');
+  revalidatePath('/checkout');
+  return { ok: false, methodDisabled: true };
 }
 
 function zodFieldErrors(error: ZodError): Record<string, string> {
@@ -72,6 +92,7 @@ export async function loginAction(
     const { accessToken, refreshToken } = await (await shopperSdk()).storefront.auth.login(parsed.data);
     setSessionCookies(await cookies(), accessToken, refreshToken);
   } catch (error) {
+    if (isAuthMethodDisabledError(error)) return methodDisabled();
     // Guest checkout, import, or an account from before shoppers had their own login.
     if (isAccountNotActivatedError(error)) {
       return {
@@ -112,12 +133,61 @@ export async function registerAction(
       registered.refreshToken
     );
   } catch (error) {
+    if (isAuthMethodDisabledError(error)) return methodDisabled();
     if (error instanceof ValidationError) {
       return {
         ok: false,
         formError:
           'Could not create your account. An account with this email may already exist, or the password does not meet requirements.',
       };
+    }
+    return { ok: false, formError: GENERIC_ERROR };
+  }
+
+  return finishAuth(nextPath);
+}
+
+export async function requestSignInCodeAction(
+  input: ForgotPasswordValues
+): Promise<AuthResult> {
+  const parsed = forgotPasswordSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, fieldErrors: zodFieldErrors(parsed.error) };
+  }
+
+  // The platform answers the same whether or not the account exists.
+  try {
+    await (await shopperSdk()).storefront.auth.requestSignInCode(parsed.data);
+  } catch (error) {
+    if (isAuthMethodDisabledError(error)) return methodDisabled();
+    if (error instanceof AimeeError && error.statusCode === 429) {
+      return { ok: false, formError: TOO_MANY_ATTEMPTS };
+    }
+    return { ok: false, formError: GENERIC_ERROR };
+  }
+
+  return { ok: true };
+}
+
+export async function verifySignInCodeAction(
+  input: SignInCodeValues,
+  nextPath?: string | null,
+): Promise<AuthResult> {
+  const parsed = signInCodeSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, fieldErrors: zodFieldErrors(parsed.error) };
+  }
+
+  try {
+    const { accessToken, refreshToken } = await (await shopperSdk()).storefront.auth.verifySignInCode(parsed.data);
+    setSessionCookies(await cookies(), accessToken, refreshToken);
+  } catch (error) {
+    if (isAuthMethodDisabledError(error)) return methodDisabled();
+    if (isInvalidSignInCodeError(error)) {
+      return { ok: false, formError: INVALID_CODE };
+    }
+    if (error instanceof AimeeError && error.statusCode === 429) {
+      return { ok: false, formError: TOO_MANY_ATTEMPTS };
     }
     return { ok: false, formError: GENERIC_ERROR };
   }
@@ -172,6 +242,7 @@ export async function forgotPasswordAction(
   try {
     await (await shopperSdk()).storefront.auth.forgotPassword(parsed.data.email);
   } catch (error) {
+    if (isAuthMethodDisabledError(error)) return methodDisabled();
     // 4xx stays indistinguishable from success so the response does not
     // reveal whether an account exists. Outages return a generic error.
     if (!isEnumerationClientError(error)) {
@@ -202,6 +273,7 @@ export async function resetPasswordAction(
   try {
     await (await shopperSdk()).storefront.auth.resetPassword({ token, newPassword: parsed.data.newPassword });
   } catch (error) {
+    if (isAuthMethodDisabledError(error)) return methodDisabled();
     if (error instanceof ApiError && error.statusCode === 410) {
       store.delete({ name: RESET_LINK_COOKIE, path: RESET_PASSWORD_PATH });
       return redirect(RESET_LINK_EXPIRED_PATH);

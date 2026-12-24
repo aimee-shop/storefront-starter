@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Account and checkout sign-in show the forms the organization allows: password, emailed code, or both (`components/account/AuthPanel.tsx`). Staff change the setting in admin with no storefront deploy. Needs `@aimee.shop/sdk` 0.79.0.
+
 ## 0.3.1
 
 - Checkout: a cart with no shipping asks for email, country and postal code instead of a full billing address (`components/checkout/DigitalBillingForm.tsx`). A state or province field appears only when the postal code fits more than one. The card form does not ask for the postal code again. Needs a Core API and `@aimee.shop/sdk` that accept a billing address without name, street and city.

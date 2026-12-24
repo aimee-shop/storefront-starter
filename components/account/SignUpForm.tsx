@@ -11,7 +11,13 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { FormAlert } from './FormAlert';
 import { applyAuthResult } from '@/lib/auth-form';
 
-export function SignUpForm({ nextPath }: { nextPath?: string | null }) {
+export function SignUpForm({
+  onMethodDisabled,
+  nextPath,
+}: {
+  onMethodDisabled: () => void;
+  nextPath?: string | null;
+}) {
   const [isPending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<SignUpValues>({
@@ -29,6 +35,7 @@ export function SignUpForm({ nextPath }: { nextPath?: string | null }) {
     setFormError(null);
     startTransition(async () => {
       const result = await registerAction(values, nextPath);
+      if (result?.ok === false && result.methodDisabled) return onMethodDisabled();
       applyAuthResult(result, form.setError, setFormError);
     });
   });

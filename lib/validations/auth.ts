@@ -44,6 +44,11 @@ export const forgotPasswordSchema = z.object({
   email: z.email('Enter a valid email address'),
 });
 
+export const signInCodeSchema = z.object({
+  email: z.email('Enter a valid email address'),
+  code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code'),
+});
+
 export const resetPasswordSchema = z.object({
   newPassword: passwordSchema,
 });
@@ -51,4 +56,5 @@ export const resetPasswordSchema = z.object({
 export type SignInValues = z.infer<typeof signInSchema>;
 export type SignUpValues = z.infer<typeof signUpSchema>;
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
+export type SignInCodeValues = z.infer<typeof signInCodeSchema>;
 export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;

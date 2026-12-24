@@ -13,12 +13,13 @@ import type { sdk } from '@/lib/sdk';
 type StorefrontAuth = typeof sdk.storefront.auth;
 type CustomerAuth = ReturnType<typeof sdk.storefront.withCustomer>['auth'];
 
-const { forgotPassword, login, register, resetPassword, logout, cookieStore, redirect } =
+const { forgotPassword, login, register, resetPassword, verifySignInCode, logout, cookieStore, redirect } =
   vi.hoisted(() => ({
     forgotPassword: vi.fn<StorefrontAuth['forgotPassword']>(),
     login: vi.fn<StorefrontAuth['login']>(),
     register: vi.fn<StorefrontAuth['register']>(),
     resetPassword: vi.fn<StorefrontAuth['resetPassword']>(),
+    verifySignInCode: vi.fn<StorefrontAuth['verifySignInCode']>(),
     logout: vi.fn<CustomerAuth['logout']>(),
     redirect: vi.fn(),
     cookieStore: {
@@ -32,13 +33,15 @@ vi.mock('server-only', () => ({}));
 vi.mock('next/headers', () => ({ cookies: vi.fn(async () => cookieStore) }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('next/navigation', () => ({ redirect }));
+vi.mock('@/lib/expire-tag', () => ({ expireTagNow: vi.fn() }));
+vi.mock('@/lib/sign-in-methods', () => ({ SIGN_IN_METHODS_TAG: 'sign-in-methods' }));
 vi.mock('@/lib/shopper-sdk', () => ({
   shopperSdk: async () => (await import('@/lib/sdk')).sdk,
 }));
 vi.mock('@/lib/sdk', () => ({
   sdk: {
     storefront: {
-      auth: { forgotPassword, login, register, resetPassword },
+      auth: { forgotPassword, login, register, resetPassword, verifySignInCode },
       withCustomer: () => ({ auth: { logout } }),
     },
   },
@@ -50,6 +53,7 @@ import {
   logoutAction,
   registerAction,
   resetPasswordAction,
+  verifySignInCodeAction,
 } from './actions';
 
 const GENERIC = 'Something went wrong. Please try again.';
@@ -312,5 +316,17 @@ describe('resetPasswordAction', () => {
     expect(resetPassword).toHaveBeenCalledWith({ token: 'tok-1', newPassword: 'Secret1!' });
     expect(cookieStore.delete).toHaveBeenCalledWith(resetCookie);
     expect(redirect).toHaveBeenCalledWith('/account?reset=1');
+  });
+});
+
+describe('verifySignInCodeAction', () => {
+  it('[SHLOG-29] sets the session cookies and keeps the next path', async () => {
+    verifySignInCode.mockResolvedValue(authResponse);
+
+    await verifySignInCodeAction({ email: signIn.email, code: '012345' }, '/products/widget');
+
+    expect(verifySignInCode).toHaveBeenCalledWith({ email: signIn.email, code: '012345' });
+    expect(cookieStore.set).toHaveBeenCalledTimes(2);
+    expect(redirect).toHaveBeenCalledWith('/products/widget');
   });
 });

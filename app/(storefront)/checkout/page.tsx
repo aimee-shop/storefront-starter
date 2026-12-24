@@ -1,6 +1,7 @@
 import { shopperSdk } from '@/lib/shopper-sdk';
 import type { StorefrontAddress } from '@aimee.shop/sdk';
 import { getStoreConfig } from '@/lib/store-config';
+import { getSignInMethods } from '@/lib/sign-in-methods';
 import {
   getCustomerSession,
   getCustomerSessionWithToken,
@@ -23,7 +24,7 @@ export default async function CheckoutPage() {
   const customer = await getCustomerSession();
 
   if (!guestCheckout && !customer) {
-    return <GuestCheckoutSignIn />;
+    return <GuestCheckoutSignIn methods={await getSignInMethods()} />;
   }
 
   let savedAddresses: StorefrontAddress[] = [];

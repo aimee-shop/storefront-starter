@@ -22,7 +22,7 @@
   },
   "dependencies": {
     "@aimee.shop/blocks": "0.19.1",
-    "@aimee.shop/sdk": "0.78.0",
+    "@aimee.shop/sdk": "0.79.0",
     "@base-ui/react": "^1.3.0",
     "@hookform/resolvers": "^7.0.0",
     "@stripe/react-stripe-js": "^8.0.0",

@@ -13,9 +13,11 @@ import { applyAuthResult } from '@/lib/auth-form';
 
 export function SignInForm({
   onForgotPassword,
+  onMethodDisabled,
   nextPath,
 }: {
   onForgotPassword: () => void;
+  onMethodDisabled: () => void;
   nextPath?: string | null;
 }) {
   const [isPending, startTransition] = useTransition();
@@ -31,6 +33,7 @@ export function SignInForm({
     setNeedsPassword(false);
     startTransition(async () => {
       const result = await loginAction(values, nextPath);
+      if (result?.ok === false && result.methodDisabled) return onMethodDisabled();
       setNeedsPassword(result?.ok === false && result.needsPassword === true);
       applyAuthResult(result, form.setError, setFormError);
     });

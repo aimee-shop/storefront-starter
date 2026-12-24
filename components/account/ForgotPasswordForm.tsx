@@ -14,7 +14,13 @@ import { Input } from '@/components/ui/input';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { FormAlert } from './FormAlert';
 
-export function ForgotPasswordForm({ onBack }: { onBack?: () => void }) {
+export function ForgotPasswordForm({
+  onBack,
+  onMethodDisabled,
+}: {
+  onBack?: () => void;
+  onMethodDisabled?: () => void;
+}) {
   const [isPending, startTransition] = useTransition();
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -49,6 +55,9 @@ export function ForgotPasswordForm({ onBack }: { onBack?: () => void }) {
         setSubmitted(true);
         return;
       }
+      // The reset page passes no callback: the action renders it again, and
+      // the page redirects when passwords are off.
+      if (result.methodDisabled) return onMethodDisabled?.();
       applyAuthResult(result, form.setError, setFormError);
     });
   });

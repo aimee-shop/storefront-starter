@@ -515,6 +515,13 @@ export function createMockApiHandler() {
       }
     }
 
+    if (method === 'GET' && path === '/v1/store/configuration/storefront') {
+      sendJson(res, 200, {
+        customers: { shopperSignInMethods: ['password'] },
+      });
+      return;
+    }
+
     // ---- Auth (login + confirmation session) ----
     if (method === 'POST' && path === '/v1/storefront/auth/login') {
       const body = (await readBody(req)) as { email?: string; password?: string };

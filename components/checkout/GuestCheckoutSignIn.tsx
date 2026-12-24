@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AuthPanel } from '@/components/account/AuthPanel';
+import type { SignInMethods } from '@/lib/sign-in-methods';
 // server-safe variants -- do not import from button.tsx (client boundary)
 import { buttonVariants } from '@/components/ui/button-variants';
 import { cn } from '@/lib/utils';
@@ -9,7 +10,11 @@ import { cn } from '@/lib/utils';
  * is not signed in. Core API still enforces the flag; this fails early with
  * a clear sign-in path instead of walking into a rejected checkout create.
  */
-export function GuestCheckoutSignIn() {
+export function GuestCheckoutSignIn({
+  methods,
+}: {
+  methods: SignInMethods | null;
+}) {
   return (
     <div className="py-16 sm:py-20 lg:py-24">
       <div className="mx-auto max-w-md px-4 sm:px-6 lg:px-8">
@@ -22,7 +27,7 @@ export function GuestCheckoutSignIn() {
             create an account to continue.
           </p>
         </div>
-        <AuthPanel />
+        <AuthPanel methods={methods} />
         <p className="mt-6 text-center">
           <Link
             href="/cart"

@@ -13,6 +13,8 @@ export type AuthResult =
       fieldErrors?: Record<string, string>;
       /** The account has no password; the form links to forgot password. */
       needsPassword?: boolean;
+      /** The organization turned this way of signing in off. */
+      methodDisabled?: boolean;
     };
 
 /**

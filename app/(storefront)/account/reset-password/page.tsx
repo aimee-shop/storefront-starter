@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { ForgotPasswordForm } from '@/components/account/ForgotPasswordForm';
 import { FormAlert } from '@/components/account/FormAlert';
 import { ResetPasswordForm } from '@/components/account/ResetPasswordForm';
 import { RESET_LINK_COOKIE } from '@/lib/reset-link';
+import { getSignInMethods } from '@/lib/sign-in-methods';
 
 export const metadata: Metadata = {
   title: 'Reset Password',
@@ -23,7 +25,13 @@ export default async function ResetPasswordPage({
 }: {
   searchParams: Promise<{ expired?: string }>;
 }) {
-  const [{ expired }, store] = await Promise.all([searchParams, cookies()]);
+  const [{ expired }, store, methods] = await Promise.all([
+    searchParams,
+    cookies(),
+    getSignInMethods(),
+  ]);
+  // Passwords are off for this organization: there is nothing to reset.
+  if (methods && !methods.includes('password')) redirect('/account');
   const hasLink = Boolean(store.get(RESET_LINK_COOKIE)?.value);
 
   return (

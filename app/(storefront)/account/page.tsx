@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { getCustomerSession } from '@/lib/customer-session';
 import { safeAccountReturnPath } from '@/lib/account-return-path';
 import { AuthPanel } from '@/components/account/AuthPanel';
+import { getSignInMethods } from '@/lib/sign-in-methods';
 import { Separator } from '@/components/ui/separator';
 import { SignOutForm } from './SignOutForm';
 
@@ -30,6 +31,7 @@ export default async function AccountPage({
   }
 
   if (!customer) {
+    const methods = await getSignInMethods();
     return (
       <div className="py-16 sm:py-20 lg:py-24">
         <div className="mx-auto max-w-md px-4 sm:px-6 lg:px-8">
@@ -48,7 +50,7 @@ export default async function AccountPage({
               Password reset successful. Sign in with your new password.
             </div>
           )}
-          <AuthPanel nextPath={nextPath} />
+          <AuthPanel methods={methods} nextPath={nextPath} />
         </div>
       </div>
     );
